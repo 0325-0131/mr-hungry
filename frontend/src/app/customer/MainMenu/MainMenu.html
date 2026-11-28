@@ -1,0 +1,159 @@
+<div class="kiosk-shell">
+  <header class="kiosk-header">
+    <a class="brand" routerLink="/customer"><img class="brand-logo" src="/mr-hungry-logo.jpg" alt="Mr. Hungry Kitchen logo" /><span>MR. HUNGRY <small>KITCHEN</small></span></a>
+    <a class="menu-back" routerLink="/customer">← Back</a>
+    <div class="header-note"><span class="open-dot"></span> Freshly made, just for you</div>
+    <button class="cart-indicator" type="button" (click)="scrollToCart()">
+      Your order <span>{{ cartCount }}</span>
+    </button>
+  </header>
+
+  <main class="menu-layout" *ngIf="screen === 'menu'">
+    <section class="menu-content">
+      <div class="menu-intro">
+        <p class="eyebrow">GOOD FOOD. HAPPY MOOD.</p>
+        <h1>What sounds good?</h1>
+        <p>Choose your favorites. We’ll have them ready for pickup.</p>
+      </div>
+
+      <div class="category-list">
+        <button type="button" [class.active]="selectedCategory === 'All'" (click)="selectedCategory = 'All'">Everything</button>
+        <button type="button" *ngFor="let category of categories" [class.active]="selectedCategory === category" (click)="selectedCategory = category">{{ category }}</button>
+      </div>
+
+      <p class="notice error" *ngIf="error">{{ error }}</p>
+      <div class="loading-state" *ngIf="loading">Loading today’s menu…</div>
+      <div class="empty-state" *ngIf="!loading && !products.length">No menu items are available right now. Please check back soon.</div>
+      <div class="product-grid" *ngIf="!loading && filteredProducts.length">
+        <article class="product-card" *ngFor="let product of filteredProducts">
+          <div class="product-image">
+            <img *ngIf="product.image_url" [src]="product.image_url" [alt]="product.product_name" />
+            <span *ngIf="!product.image_url">🍽️</span>
+            <span class="sold-out-badge" *ngIf="!product.is_available">Sold Out</span>
+          </div>
+          <div class="product-info">
+            <span class="product-category">{{ product.category_name }}</span>
+            <h2>{{ product.product_name }}</h2>
+            <p>{{ product.description || 'Made fresh and ready to enjoy.' }}</p>
+            <div class="product-bottom">
+              <strong>{{ product.price | currency:'PHP':'symbol':'1.2-2' }}</strong>
+              <button type="button" [disabled]="!product.is_available" [attr.aria-label]="product.is_available ? 'Add ' + product.product_name + ' to order' : product.product_name + ' is sold out'" (click)="addToCart(product)">{{ product.is_available ? 'Add' : 'Sold Out' }} <span *ngIf="product.is_available">+</span></button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <aside class="cart-panel" id="order-cart">
+      <div class="cart-heading">
+        <div><p class="eyebrow">YOUR PICKS</p><h2>Order summary</h2></div>
+        <span class="cart-count">{{ cartCount }}</span>
+      </div>
+      <div class="cart-empty" *ngIf="!cart.length"><span>🛍️</span><strong>Your order is empty</strong><p>Add something delicious from the menu.</p></div>
+      <div class="cart-items" *ngIf="cart.length">
+        <article class="cart-item" *ngFor="let item of cart">
+          <div class="cart-item-copy"><strong>{{ item.product_name }}</strong><span>{{ item.price | currency:'PHP':'symbol':'1.2-2' }} each</span></div>
+          <div class="quantity-controls">
+            <button type="button" [attr.aria-label]="'Decrease ' + item.product_name" (click)="changeQuantity(item.product_id, -1)">−</button>
+            <span>{{ item.quantity }}</span>
+            <button type="button" [attr.aria-label]="'Increase ' + item.product_name" (click)="changeQuantity(item.product_id, 1)">+</button>
+          </div>
+          <strong class="item-total">{{ item.price * item.quantity | currency:'PHP':'symbol':'1.2-2' }}</strong>
+          <button type="button" class="remove-item" [attr.aria-label]="'Remove ' + item.product_name" (click)="removeFromCart(item.product_id)">×</button>
+        </article>
+      </div>
+      <div class="cart-footer">
+        <div class="total-row"><span>Total</span><strong>{{ total | currency:'PHP':'symbol':'1.2-2' }}</strong></div>
+        <p>Choose Dine In or Takeout and payment method next</p>
+        <button class="checkout-button" type="button" [disabled]="!cart.length" (click)="openPaymentModal()">Confirm order <span>→</span></button>
+        <a routerLink="/customer">Back to welcome</a>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Payment & Dining Confirmation Modal -->
+  <div class="payment-modal-backdrop" *ngIf="paymentModalOpen" (click)="closePaymentModal()">
+    <div class="payment-modal-card" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">CHECKOUT OPTIONS</p>
+          <h2 id="paymentModalTitle">Confirm your order</h2>
+        </div>
+        <button type="button" class="modal-close-btn" [disabled]="submittingOrder" (click)="closePaymentModal()" aria-label="Close">×</button>
+      </div>
+
+      <div class="modal-total-box">
+        <span>Total Amount Due</span>
+        <strong>{{ total | currency:'PHP':'symbol':'1.2-2' }}</strong>
+      </div>
+
+      <div class="modal-section">
+        <span class="modal-section-label">DINING PREFERENCE</span>
+        <div class="dining-toggle-row" role="group" aria-label="Dining option">
+          <button
+            type="button"
+            class="dining-toggle-btn"
+            [class.active]="diningOption === 'Dine In'"
+            [disabled]="submittingOrder"
+            (click)="diningOption = 'Dine In'">
+            🍽️ Dine In
+          </button>
+          <button
+            type="button"
+            class="dining-toggle-btn"
+            [class.active]="diningOption === 'Takeout'"
+            [disabled]="submittingOrder"
+            (click)="diningOption = 'Takeout'">
+            🛍️ Takeout
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <span class="modal-section-label">PAYMENT METHOD</span>
+        <button
+          type="button"
+          class="modal-pay-btn cash-btn"
+          [disabled]="submittingOrder"
+          (click)="confirmOrderWithPayment('Cash')">
+          <span class="pay-icon">💵</span>
+          <div class="pay-btn-copy">
+            <strong>{{ submittingOrder && pendingPaymentChoice === 'Cash' ? 'Placing order…' : 'Pay with Cash at Counter' }}</strong>
+            <small>Get your QR code and pay at the cashier</small>
+          </div>
+          <span class="pay-arrow">→</span>
+        </button>
+
+        <button
+          type="button"
+          class="modal-pay-btn online-btn"
+          [disabled]="submittingOrder"
+          (click)="confirmOrderWithPayment('Online')">
+          <span class="pay-icon">📱</span>
+          <div class="pay-btn-copy">
+            <strong>{{ submittingOrder && pendingPaymentChoice === 'Online' ? 'Opening GCash / Card…' : 'Pay Online (GCash / Cards)' }}</strong>
+            <small>Instant confirmation via Xendit</small>
+          </div>
+          <span class="pay-arrow">→</span>
+        </button>
+      </div>
+
+      <p class="notice error modal-error-text" role="alert" *ngIf="modalError">{{ modalError }}</p>
+    </div>
+  </div>
+
+  <main class="confirmation-page" *ngIf="screen === 'confirmation'">
+    <section class="confirmation-card">
+      <span class="success-icon">✓</span>
+      <p class="eyebrow">ORDER RECEIVED · {{ diningOption.toUpperCase() }}</p>
+      <h1>You’re all set!</h1>
+      <p>Show this QR code to the cashier at the counter to pay before preparation starts.</p>
+      <img class="order-qr" [src]="qrCode" alt="QR code for your order" />
+      <span class="order-label">ORDER NUMBER</span>
+      <strong class="order-number">{{ orderNumber }}</strong>
+      <a class="track-order-button" [routerLink]="['/customer/order', orderId]">Track order status</a>
+      <button class="checkout-button" type="button" (click)="startNewOrder()">Start a new order</button>
+      <a routerLink="/customer">Return to welcome</a>
+    </section>
+  </main>
+</div>

@@ -1,0 +1,229 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 55% 40% at 88% 0%, rgba(243, 116, 18, 0.16) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 35% at 10% 25%, rgba(168, 74, 14, 0.1) 0%, transparent 70%),
+    #110e0c;
+  color: var(--theme-text, #f5efe8);
+  color-scheme: dark;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.status-page {
+  max-width: 720px;
+  margin: auto;
+  padding: 40px 20px 72px;
+}
+
+.status-back,
+.menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffb36b;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+
+.status-back:hover,
+.menu-link:hover {
+  border-color: rgba(243, 116, 18, 0.55);
+  background: rgba(243, 116, 18, 0.15);
+  color: #fff;
+}
+
+.status-card {
+  margin-top: 22px;
+  padding: clamp(26px, 5vw, 44px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse 80% 45% at 90% 0%, rgba(243, 116, 18, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(31, 25, 21, 0.96) 0%, rgba(21, 17, 14, 0.99) 100%);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.eyebrow {
+  margin: 0;
+  color: #f37412;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+}
+
+h1 {
+  margin: 9px 0 8px;
+  font-size: clamp(27px, 5vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #fff;
+}
+
+.status-intro,
+.loading,
+.poll-note {
+  color: rgba(245, 239, 232, 0.56);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* Queue QR Box */
+.tracker-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 22px 0 26px;
+  padding: 24px 18px;
+  border: 1px solid rgba(243, 116, 18, 0.3);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%, rgba(243, 116, 18, 0.14) 0%, transparent 70%),
+    rgba(16, 13, 11, 0.72);
+  text-align: center;
+}
+
+.tracker-qr-img {
+  width: 176px;
+  height: 176px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #fff;
+  margin-bottom: 14px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.tracker-qr-label {
+  color: rgba(245, 239, 232, 0.48);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.tracker-qr-code {
+  margin: 6px 0;
+  font-size: 20px;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+
+.tracker-qr-box small {
+  max-width: 310px;
+  color: rgba(245, 239, 232, 0.56);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Order Progress Timeline */
+.progress-list {
+  margin: 28px 0 12px;
+}
+
+.progress-step {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  min-height: 78px;
+  color: rgba(245, 239, 232, 0.48);
+}
+
+.progress-step:not(:last-of-type):before {
+  position: absolute;
+  top: 36px;
+  left: 16px;
+  width: 2px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.09);
+  content: '';
+}
+
+.progress-step.complete:not(:last-of-type):before {
+  background: linear-gradient(180deg, #f37412 0%, rgba(243, 116, 18, 0.35) 100%);
+}
+
+.step-marker {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  background: rgba(16, 13, 11, 0.85);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.progress-step.complete {
+  color: #fff;
+}
+
+.progress-step.complete .step-marker {
+  border-color: #f37412;
+  background: linear-gradient(135deg, #f37412 0%, #c95207 100%);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(243, 116, 18, 0.35);
+}
+
+.progress-step div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding-top: 3px;
+}
+
+.progress-step strong {
+  font-size: 14.5px;
+  font-weight: 750;
+}
+
+.progress-step div span {
+  font-size: 12px;
+  color: rgba(245, 239, 232, 0.54);
+  line-height: 1.45;
+}
+
+/* Status Banners */
+.terminal-status {
+  padding: 14px 18px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-radius: 14px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #6ee7b7;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.terminal-status.canceled,
+.error {
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+}
+
+.error {
+  padding: 13px 16px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.poll-note {
+  margin-top: 16px;
+}
+
+.menu-link {
+  margin-top: 12px;
+}

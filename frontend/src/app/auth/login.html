@@ -1,0 +1,34 @@
+<main id="login-landing" class="login-page welcome-page">
+  <img class="hero-photo" src="/mr-hungry-food.jpg" alt="Mr. Hungry Kitchen's sauced chicken wings" />
+  <div class="welcome-content">
+    <a class="brand" routerLink="/customer">
+      <img class="brand-mark" src="/mr-hungry-logo.jpg" alt="Mr. Hungry Kitchen logo" />
+      <span>MR. HUNGRY <small>KITCHEN</small></span>
+    </a>
+
+    <section class="hero-copy" aria-labelledby="welcome-title">
+      <p class="eyebrow">GOOD FOOD. HAPPY MOOD.</p>
+      <h1 id="welcome-title">Satisfy every <span>craving.</span></h1>
+      <p class="login-description">Fresh favorites and big flavors, made for you in Calauan.</p>
+    </section>
+
+    <section class="login-card" aria-label="Choose how to continue">
+      <p class="choice-heading">Choose how to continue</p>
+      <div class="choice-buttons">
+        <button class="choice-button customer-choice" type="button" (click)="continueAsCustomer()">
+          <span class="choice-icon" aria-hidden="true">🍽️</span>
+          <span class="choice-copy"><strong>Continue as customer</strong><small>Browse the menu and place an order</small></span>
+          <span class="choice-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="choice-button staff-choice" type="button" (click)="loginAsStaff()">
+          <span class="choice-icon" aria-hidden="true">👤</span>
+          <span class="choice-copy"><strong>Log in as staff</strong><small>Continue to your staff dashboard</small></span>
+          <span class="choice-arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <p class="login-footnote">Customers can browse and order without an account.</p>
+    </section>
+    <p class="page-tagline">MR. HUNGRY KITCHEN <span>•</span> CALAUAN</p>
+  </div>
+</main>

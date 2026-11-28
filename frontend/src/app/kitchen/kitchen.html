@@ -1,0 +1,50 @@
+<main class="kitchen-shell">
+  <header class="kitchen-header">
+    <div>
+      <p class="eyebrow">MR. HUNGRY KITCHEN</p>
+      <h1>Kitchen Display</h1>
+    </div>
+    <div class="kitchen-header-actions">
+      <span class="refresh-label">Auto-refreshes every 5 seconds</span>
+      <button type="button" class="chime-toggle" [class.enabled]="soundEnabled" [attr.aria-pressed]="soundEnabled" (click)="toggleChime()">
+        {{ soundEnabled ? 'Chime On' : 'Chime Off' }}
+      </button>
+      <button *ngIf="canReturnToDashboard" type="button" class="kitchen-logout" (click)="goBackToDashboard()">
+        {{ dashboardReturnLabel }}
+      </button>
+      <button type="button" class="kitchen-logout" (click)="logout()">Log out</button>
+    </div>
+  </header>
+
+  <p class="kitchen-error" role="alert" *ngIf="error">{{ error }}</p>
+  <p class="kitchen-loading" *ngIf="loading">Loading paid orders…</p>
+  <section class="kitchen-queue" *ngIf="!loading && orders.length">
+    <article class="kitchen-order" *ngFor="let order of orders">
+      <header class="kitchen-order-header">
+        <div>
+          <span class="queue-label">QUEUE NUMBER</span>
+          <h2>{{ order.order_number }}</h2>
+        </div>
+        <div class="kitchen-order-meta">
+          <span class="kitchen-status" [class.preparing]="order.status === 'Preparing'">{{ order.status }}</span>
+          <span class="wait-badge" [ngClass]="waitClass(order)">{{ waitTime(order) }}</span>
+        </div>
+      </header>
+      <p class="order-time">Received {{ order.created_at | date:'shortTime' }}</p>
+      <ul class="dish-list">
+        <li *ngFor="let item of order.items">
+          <span>{{ item.product_name }}</span>
+          <strong>× {{ item.quantity }}</strong>
+        </li>
+      </ul>
+      <button type="button" class="kitchen-action" [disabled]="busyOrderIds.has(order.order_id)" (click)="advanceOrder(order)">
+        {{ busyOrderIds.has(order.order_id) ? 'Updating…' : order.status === 'Paid' ? 'Start Preparing' : 'Mark Ready for Pickup' }}
+      </button>
+    </article>
+  </section>
+  <section class="kitchen-empty" *ngIf="!loading && !orders.length">
+    <span>✓</span>
+    <h2>No paid orders waiting</h2>
+    <p>Newly paid orders will appear here automatically.</p>
+  </section>
+</main>

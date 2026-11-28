@@ -1,0 +1,32 @@
+<main class="status-page">
+  <a class="status-back" routerLink="/customer/menu">← Back to menu</a>
+  <section class="status-card">
+    <p class="eyebrow">ORDER TRACKER</p>
+    <h1>Your order progress</h1>
+    <p class="status-intro" *ngIf="order">Order <strong>{{ order.order_number }}</strong> · placed {{ order.created_at | date:'short' }}</p>
+    <p class="loading" *ngIf="loading">Loading your order…</p>
+    <p class="error" role="alert" *ngIf="error">{{ error }}</p>
+
+    <div class="tracker-qr-box" *ngIf="order && order.status !== 'Cancelled'">
+      <img *ngIf="qrCode" class="tracker-qr-img" [src]="qrCode" [alt]="'QR code for ' + order.order_number" />
+      <span class="tracker-qr-label">ORDER CODE FOR COUNTER</span>
+      <strong class="tracker-qr-code">{{ order.order_number }}</strong>
+      <small>
+        {{ order.payment_status === 'Paid'
+          ? 'Payment confirmed! Show this QR code or order number at the counter for pickup.'
+          : 'Show this QR code or order number at the counter to pay before preparation starts.' }}
+      </small>
+    </div>
+
+    <div class="progress-list" *ngIf="order">
+      <div class="progress-step" *ngFor="let step of steps" [class.complete]="isComplete(step.status)">
+        <span class="step-marker">{{ isComplete(step.status) ? '✓' : '' }}</span>
+        <div><strong>{{ step.title }}</strong><span>{{ step.description }}</span></div>
+      </div>
+      <p class="terminal-status" *ngIf="order.status === 'Completed'">This order has been picked up and paid.</p>
+      <p class="terminal-status canceled" *ngIf="order.status === 'Cancelled'">This order was cancelled.</p>
+      <p class="poll-note" *ngIf="!['Completed', 'Cancelled'].includes(order.status)">Status refreshes automatically every few seconds.</p>
+    </div>
+    <a class="menu-link" routerLink="/customer/menu">Return to menu</a>
+  </section>
+</main>

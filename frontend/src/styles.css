@@ -1,0 +1,318 @@
+/* You can add global styles to this file, and also import other style files */
+:root {
+  --theme-bg: #11100f;
+  --theme-surface: #1a1917;
+  --theme-surface-raised: #23211e;
+  --theme-border: #39342e;
+  --theme-text: #f5f1ec;
+  --theme-muted: #b6ada4;
+  --theme-orange: #f37412;
+  --theme-orange-hover: #ff8a2c;
+  --theme-orange-soft: #332014;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+#login-landing,
+#login-landing *,
+#login-landing *::before,
+#login-landing *::after {
+  box-sizing: border-box;
+}
+
+#login-landing {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 660px) 1fr;
+  align-content: center;
+  justify-items: start;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 28px clamp(24px, 6vw, 82px);
+  overflow-x: clip;
+  background: #11110f;
+  color: #fff;
+}
+
+#login-landing::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, #11110f 0%, #11110f 29%, rgba(17, 17, 15, .94) 42%, rgba(17, 17, 15, .45) 69%, rgba(17, 17, 15, .36) 100%), linear-gradient(0deg, rgba(17, 17, 15, .72), transparent 44%);
+  content: "";
+}
+
+#login-landing .hero-photo {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  width: 67%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+}
+
+#login-landing .welcome-content {
+  position: relative;
+  width: min(100%, 660px);
+  min-width: 0;
+  margin: 0;
+  padding-top: 2px;
+  justify-self: start;
+}
+
+#login-landing .brand {
+  color: #fff;
+}
+
+#login-landing .brand small {
+  color: #b4b1a9;
+}
+
+#login-landing .brand-mark {
+  width: 48px;
+  height: 48px;
+}
+
+#login-landing .hero-copy {
+  margin: clamp(34px, 5vw, 62px) 0 25px;
+}
+
+#login-landing .eyebrow {
+  color: #ff8729;
+  font-size: 11px;
+  letter-spacing: .22em;
+}
+
+#login-landing .hero-copy h1 {
+  max-width: 620px;
+  margin: 12px 0 16px;
+  color: #fff;
+  font-size: clamp(48px, 7vw, 82px);
+  font-weight: 850;
+  line-height: .98;
+  letter-spacing: -.065em;
+}
+
+#login-landing .hero-copy h1 span {
+  display: block;
+  color: #ff8729;
+}
+
+#login-landing .login-description {
+  max-width: 430px;
+  margin: 0;
+  color: #d0cec8;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+#login-landing .login-card {
+  width: min(100%, 560px);
+  padding: 24px;
+  border: 1px solid var(--theme-border);
+  border-radius: 20px;
+  background: var(--theme-surface);
+  box-shadow: 0 22px 65px #0005;
+  text-align: left;
+  color: var(--theme-text);
+}
+
+#login-landing .choice-heading {
+  margin: 0 0 15px;
+  color: var(--theme-text);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+#login-landing .choice-buttons {
+  gap: 10px;
+}
+
+#login-landing .choice-button {
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--theme-border);
+  border-radius: 13px;
+  background: var(--theme-surface-raised);
+  color: var(--theme-text);
+}
+
+#login-landing .choice-button:hover {
+  transform: translateY(-1px);
+  border-color: #f37412;
+  background: #2a2119;
+}
+
+#login-landing .choice-icon {
+  flex-basis: 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--theme-orange-soft);
+  font-size: 19px;
+}
+
+#login-landing .choice-copy strong {
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+#login-landing .choice-copy small {
+  color: var(--theme-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#login-landing .choice-arrow {
+  color: #f37412;
+  font-size: 22px;
+}
+
+#login-landing .customer-choice {
+  border-color: var(--theme-orange);
+  background: var(--theme-orange);
+  color: #fff;
+}
+
+#login-landing .customer-choice:hover {
+  border-color: var(--theme-orange-hover);
+  background: var(--theme-orange-hover);
+}
+
+#login-landing .customer-choice .choice-icon {
+  background: #ffffff24;
+}
+
+#login-landing .customer-choice .choice-copy small,
+#login-landing .customer-choice .choice-arrow {
+  color: #fff;
+}
+
+#login-landing .staff-choice .choice-icon {
+  color: #f37412;
+}
+
+#login-landing .login-footnote {
+  margin: 15px 0 0;
+  color: var(--theme-muted);
+  font-size: 11px;
+}
+
+#login-landing .page-tagline {
+  position: static;
+  width: auto;
+  margin: 22px 0 0;
+  color: #a6a69e;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .17em;
+}
+
+#login-landing .page-tagline span {
+  padding: 0 5px;
+  color: #ff8729;
+}
+
+@media (max-width: 700px) {
+  #login-landing {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: stretch;
+    min-height: 100svh;
+    padding: 20px 18px 24px;
+  }
+
+  #login-landing::before {
+    background: linear-gradient(180deg, rgba(17, 17, 15, .28) 0%, rgba(17, 17, 15, .67) 27%, #11110f 55%, #11110f 100%);
+  }
+
+  #login-landing .hero-photo {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 58%;
+    object-position: center 42%;
+  }
+
+  #login-landing .welcome-content {
+    width: 100%;
+    padding-top: 2px;
+  }
+
+  #login-landing .hero-copy {
+    margin: clamp(24px, 4.5vh, 38px) 0 20px;
+  }
+
+  #login-landing .hero-copy h1 {
+    font-size: clamp(38px, 11vw, 64px);
+  }
+
+  #login-landing .login-description {
+    font-size: 14px;
+  }
+
+  #login-landing .login-card {
+    width: 100%;
+    padding: 18px;
+    border-radius: 17px;
+  }
+
+  #login-landing .page-tagline {
+    margin-top: 13px;
+  }
+}
+/* Cashier quick menu controls and kitchen status actions */
+.cashier-app .menu-control-card{margin-bottom:18px;padding:20px;border:1px solid var(--theme-border);border-radius:15px;background:var(--theme-surface);box-shadow:0 8px 26px #0004}
+.cashier-app .menu-control-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cashier-app .menu-control-heading h2{margin-top:5px;font-size:17px}
+.cashier-app .refresh-menu{padding:7px 10px;border:1px solid var(--theme-border);border-radius:7px;background:var(--theme-surface-raised);color:var(--theme-text);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.cashier-app .menu-availability-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
+.cashier-app .menu-availability-row{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--theme-border);border-radius:9px}
+.cashier-app .menu-availability-row>strong{flex:1;min-width:0;font-size:12px}
+.cashier-app .availability-label{color:#ffb36b;font-size:10px;font-weight:800}
+.cashier-app .availability-label.unavailable{color:#ff9b8e}
+.cashier-app .availability-toggle{padding:7px 9px;border:0;border-radius:7px;background:var(--theme-orange-soft);color:#ffb36b;font:inherit;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}
+.cashier-app .status-actions{margin-top:16px;padding:13px;border-radius:9px;background:var(--theme-orange-soft)}
+.cashier-app .status-actions p{margin:0;color:#ffb36b;font-size:12px}
+.cashier-app .status-actions .complete-button{margin-top:10px}
+.cashier-app .order-badges{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.cashier-app .payment-status{padding:7px 10px;border-radius:20px;background:#381d19;color:#ff9b8e;font-size:10px;font-weight:800}
+.cashier-app .payment-status.paid{background:var(--theme-orange-soft);color:#ffb36b}
+.cashier-app .unpaid-actions{display:flex;align-items:center;gap:10px}
+.cashier-app .unpaid-actions .complete-button{flex:1}
+.cashier-app .cancel-order{margin-top:17px;padding:12px 18px;border:1px solid #74401f;border-radius:8px;background:transparent;color:#ff9b8e;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.cashier-app .cancel-order:hover{background:#381d19}
+.cashier-app .discount-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;margin:0 0 16px;padding:13px;border:1px solid var(--theme-border);border-radius:10px;background:var(--theme-surface-raised)}
+.cashier-app .discount-controls label{display:block;color:var(--theme-muted);font-size:11px;font-weight:750}
+.cashier-app .discount-controls input,.cashier-app .discount-controls select{display:block;width:100%;height:40px;margin-top:7px;padding:0 10px;border:1px solid var(--theme-border);border-radius:8px;background:var(--theme-surface);color:var(--theme-text);font:inherit;font-size:12px}
+.cashier-app .apply-discount{height:40px;padding:0 12px;border:1px solid var(--theme-orange);border-radius:8px;background:var(--theme-orange-soft);color:#ffb36b;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.cashier-app .apply-discount:disabled{opacity:.6;cursor:wait}
+.cashier-app .order-breakdown>div:not(.order-total){display:flex;justify-content:space-between;gap:12px;padding:10px 0;color:var(--theme-muted);font-size:12px}
+.cashier-app .order-breakdown small{color:var(--theme-orange-hover)}
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background-color: rgba(16, 13, 11, 0.85);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffb36b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 13px;
+  color: #f5efe8;
+  cursor: pointer;
+}
+
+select option {
+  background: #1a1512;
+  color: #f5efe8;
+}

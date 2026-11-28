@@ -1,0 +1,299 @@
+<!-- ADMIN INTERFACE -->
+<div id="adminShell" class="admin-layout hidden">
+  <aside class="sidebar">
+    <div>
+      <div class="sidebar-brand">
+        <img class="sidebar-logo" src="/mr-hungry-logo.jpg" alt="" />
+        <div class="brand-title sidebar-brand-title">MR. HUNGRY KITCHEN</div>
+        <div class="brand-sub sidebar-brand-sub">Admin Portal</div>
+      </div>
+      <button class="nav-btn active" data-view="dashboardView" type="button">📊 Dashboard</button>
+      <button class="nav-btn" data-view="menuView" type="button">🍽️ Menu Management</button>
+      <button class="nav-btn" data-view="salesView" type="button">🧾 Sales Logs</button>
+      <button class="nav-btn" data-view="analyticsView" type="button">📈 Sales Analytics</button>
+      <button class="nav-btn" data-view="auditView" type="button">🔎 Audit Logs</button>
+      <button class="nav-btn" data-view="usersView" type="button">👥 User Management</button>
+      <a class="nav-btn kitchen-nav-link" href="/kitchen?from=admin">🍳 Kitchen Display</a>
+    </div>
+    <button id="logoutBtn" class="nav-btn" type="button">🚪 Logout</button>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <h2 id="topbarTitle" class="topbar-title">Dashboard</h2>
+      <div class="topbar-actions">
+        <span class="admin-badge" id="adminBadge">👤 Admin</span>
+        <button id="backBtn" class="topbar-back" type="button">← Back</button>
+      </div>
+    </header>
+
+    <main class="page-body">
+      <!-- DASHBOARD -->
+      <section id="dashboardView">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Sales</div>
+            <div id="kpiSales" class="kpi-value">₱0.00</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Orders</div>
+            <div id="kpiOrders" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active Menu Items</div>
+            <div id="kpiActiveItems" class="kpi-value">0</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Recent Sales</h3>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Order #</th>
+                <th>Total Amount</th>
+                <th>Payment Method</th>
+              </tr>
+            </thead>
+            <tbody id="recentSalesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="analyticsView" class="hidden">
+        <div class="panel">
+          <div class="analytics-heading">
+            <div class="panel-header"><h3>Sales Analytics</h3></div>
+            <button id="exportAnalyticsBtn" class="btn btn-primary btn-auto" type="button" disabled>Export CSV</button>
+          </div>
+          <div class="analytics-ranges" role="group" aria-label="Analytics date range">
+            <button class="analytics-range active" data-analytics-range="today" type="button">Today</button>
+            <button class="analytics-range" data-analytics-range="7d" type="button">Last 7 Days</button>
+            <button class="analytics-range" data-analytics-range="30d" type="button">Last 30 Days</button>
+            <button class="analytics-range" data-analytics-range="all" type="button">All Time</button>
+          </div>
+          <p id="analyticsError" class="error-msg hidden" role="alert"></p>
+          <div class="kpi-grid analytics-kpis">
+            <div class="kpi-card"><div class="kpi-label">Gross Sales</div><div id="analyticsGrossSales" class="kpi-value">₱0.00</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Discounts Given</div><div id="analyticsDiscounts" class="kpi-value">₱0.00</div></div>
+            <div class="kpi-card"><div class="kpi-label">Net Revenue</div><div id="analyticsNetRevenue" class="kpi-value">₱0.00</div></div>
+            <div class="kpi-card"><div class="kpi-label">Paid Orders</div><div id="analyticsPaidOrders" class="kpi-value">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Average Order Value</div><div id="analyticsAverageOrder" class="kpi-value">₱0.00</div></div>
+          </div>
+        </div>
+        <div class="analytics-chart-grid">
+          <div class="panel analytics-chart-panel">
+            <div class="panel-header"><h3>Daily Net Revenue</h3></div>
+            <div id="dailyRevenueChart" class="analytics-chart" role="img" aria-label="Daily net revenue bar chart"></div>
+          </div>
+          <div class="panel analytics-chart-panel">
+            <div class="panel-header"><h3>Top 5 Best-Selling Items</h3></div>
+            <div id="topItemsChart" class="analytics-chart" role="img" aria-label="Best-selling menu items bar chart"></div>
+            <div id="topItemsTable" class="analytics-top-items"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MENU MANAGEMENT & AVAILABILITY -->
+      <section id="menuView" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h3 id="menuFormTitle">Add Menu Item</h3>
+            <button id="cancelEditBtn" class="btn btn-sm hidden" type="button">Cancel Edit</button>
+          </div>
+          <form id="menuItemForm">
+            <input type="hidden" id="editProductId" />
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="productName">Item Name</label>
+                <input id="productName" type="text" required placeholder="e.g., Cheeseburger" />
+              </div>
+              <div class="form-group">
+                <label for="categorySelect">Category</label>
+                <select id="categorySelect" required></select>
+              </div>
+              <div class="form-group">
+                <label for="productPrice">Price (₱)</label>
+                <input id="productPrice" type="number" step="0.01" min="0" required placeholder="99.00" />
+              </div>
+              <div class="form-group">
+                <label for="productAvailability">Availability</label>
+                <select id="productAvailability">
+                  <option value="Available">Available</option>
+                  <option value="Unavailable">Unavailable</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="productImageFile">Upload a picture (JPEG, PNG, or WebP; up to 5 MB)</label>
+              <input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp" />
+              <img id="productImagePreview" class="product-image-preview hidden" alt="Menu item image preview" />
+            </div>
+            <div class="form-group">
+              <label for="productImage">Or use an image URL (optional)</label>
+              <input id="productImage" type="text" placeholder="/images/cheeseburger.png" />
+            </div>
+            <div class="form-group">
+              <label for="productDesc">Description (optional)</label>
+              <textarea id="productDesc" rows="2" placeholder="Enter item description"></textarea>
+            </div>
+            <p id="menuFormError" class="error-msg hidden" role="alert"></p>
+            <button type="submit" class="btn btn-primary btn-save">Save Item</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Menu Items &amp; Availability</h3>
+          </div>
+          <div id="categoryTabs" class="tabs"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="menuTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="auditView" class="hidden">
+        <div class="panel">
+          <div class="panel-header"><h3>Audit Logs</h3></div>
+          <div class="filter-row">
+            <div class="form-group no-margin">
+              <label for="auditSearch">Search</label>
+              <input id="auditSearch" type="search" placeholder="User, action, or details" />
+            </div>
+            <div class="form-group no-margin">
+              <label for="auditAction">Action</label>
+              <input id="auditAction" type="text" placeholder="e.g. ORDER_STATUS_UPDATE" />
+            </div>
+            <div class="form-group no-margin">
+              <label for="auditFrom">From</label>
+              <input id="auditFrom" type="date" />
+            </div>
+            <div class="form-group no-margin">
+              <label for="auditTo">To</label>
+              <input id="auditTo" type="date" />
+            </div>
+            <button id="filterAuditBtn" class="btn btn-primary btn-auto" type="button">Search</button>
+          </div>
+          <p id="auditLogsError" class="error-msg hidden" role="alert"></p>
+          <table>
+            <thead>
+              <tr><th>Date &amp; Time</th><th>User</th><th>Action</th><th>Details</th><th>IP Address</th></tr>
+            </thead>
+            <tbody id="auditLogsBody"></tbody>
+          </table>
+          <div id="auditPagination" class="pagination-bar hidden"></div>
+        </div>
+      </section>
+
+      <!-- SALES LOGS -->
+      <section id="salesView" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Sales Logs</h3>
+          </div>
+          <div class="filter-row">
+            <div class="form-group no-margin">
+              <label for="fromDate">From</label>
+              <input id="fromDate" type="date" />
+            </div>
+            <div class="form-group no-margin">
+              <label for="toDate">To</label>
+              <input id="toDate" type="date" />
+            </div>
+            <button id="filterSalesBtn" class="btn btn-primary btn-auto" type="button">Search</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Order #</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Payment</th>
+              </tr>
+            </thead>
+            <tbody id="salesLogsBody"></tbody>
+          </table>
+          <div id="salesPagination" class="hidden"></div>
+        </div>
+      </section>
+
+      <!-- USER MANAGEMENT -->
+      <section id="usersView" class="hidden">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>User Management</h3>
+            <button id="refreshUsersBtn" class="btn btn-sm" type="button">Refresh</button>
+          </div>
+
+          <form id="createUserForm" class="inline-user-form" autocomplete="off">
+            <input
+              id="newUsername"
+              type="text"
+              placeholder="New username (min. 3 chars)"
+              minlength="3"
+              required
+            />
+            <div class="password-wrap">
+              <input
+                id="newPassword"
+                type="password"
+                placeholder="Password (min. 6 chars)"
+                minlength="6"
+                required
+              />
+              <button
+                type="button"
+                id="toggleNewPassword"
+                class="toggle-pw-btn"
+                aria-label="Show password"
+              >
+                Show
+              </button>
+            </div>
+            <select id="newUserRole" class="role-select" aria-label="New user role">
+              <option value="Cashier">Cashier</option>
+              <option value="Kitchen">Kitchen</option>
+              <option value="Admin">Admin</option>
+            </select>
+            <button id="createUserBtn" type="submit" class="btn btn-primary btn-sm">+ Add Staff</button>
+          </form>
+
+          <div id="userStatusTabs" class="tabs" role="group" aria-label="Filter users by status">
+            <button type="button" class="tab-btn active" data-user-filter="ALL">All</button>
+            <button type="button" class="tab-btn" data-user-filter="ACTIVE">Active</button>
+            <button type="button" class="tab-btn" data-user-filter="INACTIVE">Inactive</button>
+          </div>
+
+          <p id="usersError" class="error-msg hidden" role="alert"></p>
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Account Status</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+          <div id="usersPagination" class="hidden"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>

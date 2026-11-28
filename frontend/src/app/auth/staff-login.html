@@ -1,0 +1,44 @@
+<main class="login-page">
+  <section class="login-card">
+    <a class="brand" routerLink="/login">
+      <img class="brand-mark" src="/mr-hungry-logo.jpg" alt="Mr. Hungry Kitchen logo" />
+      <span>MR. HUNGRY <small>KITCHEN</small></span>
+    </a>
+
+    <div class="login-icon">👤</div>
+    <p class="eyebrow">STAFF ACCESS</p>
+    <h1>Log in as staff</h1>
+    <p class="login-description">Sign in to continue to your dashboard.</p>
+
+    <form (ngSubmit)="login()">
+      <label for="username">Username</label>
+      <input id="username" name="username" [(ngModel)]="username" autocomplete="username" required />
+
+      <label for="password">Password</label>
+      <div class="password-wrap">
+        <input
+          id="password"
+          name="password"
+          [type]="showPassword ? 'text' : 'password'"
+          [(ngModel)]="password"
+          autocomplete="current-password"
+          required
+        />
+        <button
+          type="button"
+          class="toggle-pw-btn"
+          (click)="togglePassword()"
+          [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+        >
+          {{ showPassword ? 'Hide' : 'Show' }}
+        </button>
+      </div>
+
+      <p class="error-message" role="alert" *ngIf="error">{{ error }}</p>
+      <button type="submit" [disabled]="loading">{{ loading ? 'Signing in…' : 'Log in to dashboard' }}</button>
+    </form>
+
+    <a class="back-link" routerLink="/login">← Back to choices</a>
+  </section>
+  <p class="page-tagline">Good food. Happy mood.</p>
+</main>

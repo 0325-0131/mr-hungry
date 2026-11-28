@@ -1,0 +1,333 @@
+<div class="cashier-app">
+  <header class="cashier-header">
+    <a class="brand" href="/cashier"><img class="brand-logo" src="/mr-hungry-logo.jpg" alt="Mr. Hungry Kitchen logo" /><span>MR. HUNGRY <small>COUNTER</small></span></a>
+    <div class="cashier-user"><span class="cashier-avatar">{{ cashierName.slice(0, 1).toUpperCase() }}</span><span>{{ cashierName }}</span><a class="back-button" href="/kitchen">Kitchen Display</a><button type="button" class="back-button" (click)="logout()">← Back</button></div>
+  </header>
+
+  <div class="cashier-workspace">
+    <aside class="cashier-sidebar" aria-label="Cashier quick navigation">
+      <p class="sidebar-label">QUICK ACCESS</p>
+      <button type="button" class="sidebar-btn" [class.active]="activeNav === 'lookup'" (click)="navigateToSection('lookup')">
+        <span>🔍 Verify Order</span>
+      </button>
+      <button type="button" class="sidebar-btn" (click)="navigateToSection('lookup', true)">
+        <span>📷 Scan QR Code</span>
+      </button>
+      <button type="button" class="sidebar-btn" [class.active]="activeNav === 'orders'" (click)="navigateToSection('orders')">
+        <span>📋 All Orders</span>
+        <span class="sidebar-badge" *ngIf="pendingOrdersCount > 0">{{ pendingOrdersCount }}</span>
+      </button>
+      <button type="button" class="sidebar-btn" [class.active]="activeNav === 'menu'" (click)="navigateToSection('menu')">
+        <span>🍔 Menu Availability</span>
+      </button>
+
+      <div class="sidebar-divider"></div>
+      <p class="sidebar-label">DISPLAYS</p>
+      <a class="sidebar-btn" href="/kitchen">
+        <span>🍳 Kitchen Display</span>
+      </a>
+      <button type="button" class="sidebar-btn danger" (click)="logout()">
+        <span>← Sign Out</span>
+      </button>
+    </aside>
+
+    <main class="cashier-main">
+      <div class="cashier-heading"><div><p class="eyebrow">ORDER DESK</p><h1>Verify an order</h1><p>Enter the customer’s order number or scan their QR code to bring up new orders.</p></div><div class="secure-chip">● Secure cashier session</div></div>
+
+      <section #lookupSection class="lookup-card">
+        <form class="lookup-form" (ngSubmit)="lookupOrder()">
+          <label for="orderCode">Order number</label>
+          <div class="lookup-controls">
+            <input id="orderCode" name="orderCode" [(ngModel)]="identifier" placeholder="e.g. ORD-123456" autocomplete="off" />
+            <button type="submit" [disabled]="loading">{{ loading ? 'Looking up…' : 'Find order' }}</button>
+          </div>
+          <div class="scan-actions">
+            <button type="button" class="scan-button" (click)="toggleQrScanner()" [disabled]="scannerLoading">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
+                <circle cx="12" cy="13.5" r="3.2" />
+              </svg>
+              {{ scannerLoading ? 'Starting camera…' : scannerOpen ? 'Stop camera scan' : 'Scan QR code' }}
+            </button>
+          </div>
+          <div class="scanner-viewport" [hidden]="!scannerOpen">
+            <video #scannerVideo class="qr-preview" autoplay muted playsinline aria-label="QR code camera preview"></video>
+            <div class="scanner-overlay" aria-hidden="true">
+              <div class="scanner-window">
+                <span class="scan-corner top-left"></span>
+                <span class="scan-corner top-right"></span>
+                <span class="scan-corner bottom-left"></span>
+                <span class="scan-corner bottom-right"></span>
+              </div>
+            </div>
+          </div>
+          <div class="scanner-controls" *ngIf="scannerOpen">
+            <button type="button" class="camera-switch-button" (click)="switchCamera()" [disabled]="scannerLoading"
+              [attr.aria-label]="cameraFacingMode === 'environment' ? 'Switch to front camera' : 'Switch to back camera'">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M20 11a8 8 0 0 0-14.9-4M4 4v3h3M4 13a8 8 0 0 0 14.9 4M20 20v-3h-3" />
+              </svg>
+              {{ cameraFacingMode === 'environment' ? 'Switch to front camera' : 'Switch to back camera' }}
+            </button>
+          </div>
+        </form>
+        <p class="status-message error" role="alert" *ngIf="scannerError">{{ scannerError }}</p>
+        <p class="status-message error" role="alert" *ngIf="error">{{ error }}</p>
+        <p class="status-message success" role="status" *ngIf="message">{{ message }}</p>
+      </section>
+
+      <section #orderDetailsSection class="order-card" *ngIf="order">
+        <header class="order-card-header">
+          <div><p class="eyebrow">ORDER DETAILS</p><h2>{{ order.order_number }}</h2><span>{{ order.created_at | date:'medium' }}</span></div>
+          <div class="order-badges">
+            <span class="payment-status" [class.paid]="order.payment_status === 'Paid'">{{ order.payment_status }}</span>
+            <span class="order-status" [class.paid]="order.status === 'Completed'">{{ order.status }}</span>
+          </div>
+        </header>
+        <section class="payment-section" *ngIf="order.status === 'Pending Payment' && order.payment_status === 'Unpaid'">
+          <div class="payment-title"><div><p class="eyebrow">PAYMENT REQUIRED</p><h3>Collect payment before preparation</h3></div></div>
+          <div class="discount-controls">
+            <label>Discount
+              <select name="discountSelection" [(ngModel)]="discountSelection">
+                <option value="None">None</option>
+                <option value="Student / Senior / PWD (20%)">Student / Senior / PWD (20%)</option>
+                <option value="Fixed Amount">Custom fixed amount</option>
+                <option value="Percentage">Custom percentage</option>
+              </select>
+            </label>
+            <label *ngIf="discountSelection === 'Fixed Amount' || discountSelection === 'Percentage'">
+              {{ discountSelection === 'Fixed Amount' ? 'Discount amount (₱)' : 'Discount percentage (%)' }}
+              <input name="discountCustomValue" type="number" min="0" [max]="discountSelection === 'Percentage' ? 100 : order.subtotal" step="0.01" [(ngModel)]="discountCustomValue" />
+            </label>
+            <button type="button" class="apply-discount" [disabled]="discountSaving" (click)="applyDiscount()">
+              {{ discountSaving ? 'Applying…' : 'Apply Discount' }}
+            </button>
+          </div>
+          <div class="payment-fields">
+            <label>Payment method
+              <select name="paymentMethod" [(ngModel)]="paymentMethod">
+                <option value="Cash">Cash</option>
+                <option value="GCash">GCash (Online)</option>
+              </select>
+            </label>
+            <label *ngIf="paymentMethod === 'Cash'">
+              Cash received
+              <input name="amountPaid" type="number" min="0" step="0.01" [(ngModel)]="amountPaid" />
+            </label>
+          </div>
+          <div class="change-line" *ngIf="paymentMethod === 'Cash'">
+            Change due <strong>{{ changeAmount | currency:'PHP':'symbol':'1.2-2' }}</strong>
+          </div>
+
+          <div class="counter-gcash-qr-box" *ngIf="paymentMethod === 'GCash' && gcashQrCode">
+            <img [src]="gcashQrCode" alt="Customer GCash / Card payment QR code" />
+            <div class="counter-gcash-qr-copy">
+              <p class="eyebrow">CUSTOMER SCAN TO PAY</p>
+              <strong>{{ order.total_amount | currency:'PHP':'symbol':'1.2-2' }} · {{ order.order_number }}</strong>
+              <span>Have the customer scan this QR with their phone to pay via GCash or Card. This screen updates automatically once paid.</span>
+              <div class="counter-gcash-qr-links">
+                <a class="apply-discount" [href]="gcashCheckoutUrl" target="_blank" rel="noopener">Open in Browser</a>
+                <button type="button" class="apply-discount" (click)="checkGcashPaymentStatus()">Check Status Now</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="unpaid-actions">
+            <button
+              *ngIf="paymentMethod === 'Cash'"
+              class="complete-button"
+              type="button"
+              [disabled]="discountSaving"
+              (click)="processPayment()">
+              Confirm Payment
+            </button>
+            <button
+              *ngIf="paymentMethod === 'GCash'"
+              class="complete-button"
+              type="button"
+              [disabled]="discountSaving || gcashPolling"
+              (click)="startGcashOnlinePayment()">
+              {{ gcashPolling ? 'Waiting for Customer Scan…' : 'Generate Online Payment QR' }}
+            </button>
+            <button class="cancel-order" type="button" (click)="cancelOrder()">Cancel</button>
+          </div>
+        </section>
+        <div class="status-actions" *ngIf="order.status === 'Paid' || order.status === 'Preparing' || order.status === 'Ready for Pickup'">
+          <p>{{ order.status === 'Paid' ? 'Payment confirmed. This order is waiting for the kitchen.' : order.status === 'Preparing' ? 'This order is being prepared.' : 'This order is ready for pickup.' }}</p>
+          <button type="button" class="complete-button" (click)="advanceOrderStatus()">
+            {{ order.status === 'Paid' ? 'Start Preparing' : order.status === 'Preparing' ? 'Mark Ready for Pickup' : 'Complete Order' }}
+          </button>
+        </div>
+
+        <p class="status-message error" role="alert" *ngIf="error">{{ error }}</p>
+        <p class="status-message success" role="status" *ngIf="message">{{ message }}</p>
+
+        <div class="add-item-bar" *ngIf="canEditOrderItems">
+          <select name="selectedAddProductId" [(ngModel)]="selectedAddProductId" [disabled]="itemUpdating">
+            <option value="" disabled selected>Select product to add…</option>
+            <option *ngFor="let prod of availableProductsForOrder" [value]="prod.product_id">
+              {{ prod.product_name }} {{ prod.price ? '(' + (prod.price | currency:'PHP':'symbol':'1.2-2') + ')' : '' }}
+            </option>
+          </select>
+          <input
+            type="number"
+            name="selectedAddQty"
+            min="1"
+            max="50"
+            [(ngModel)]="selectedAddQty"
+            [disabled]="itemUpdating"
+            aria-label="Quantity to add" />
+          <button
+            type="button"
+            class="apply-discount"
+            [disabled]="itemUpdating || !selectedAddProductId"
+            (click)="addOrderItem()">
+            {{ itemUpdating ? 'Updating…' : '+ Add Item' }}
+          </button>
+        </div>
+
+        <div class="order-items">
+          <div class="order-item order-item-heading">
+            <span>ITEM</span>
+            <span>QTY</span>
+            <span>SUBTOTAL</span>
+          </div>
+          <div class="order-item" *ngFor="let item of items">
+            <div>
+              <strong>{{ item.product_name }}</strong>
+              <small class="unit-price-note" *ngIf="item.unit_price"> ({{ item.unit_price | currency:'PHP':'symbol':'1.2-2' }} each)</small>
+            </div>
+            <div class="item-qty-controls" *ngIf="canEditOrderItems; else readonlyQty">
+              <button type="button" class="qty-step-btn" [disabled]="itemUpdating" (click)="changeItemQuantity(item, -1)" aria-label="Decrease quantity">−</button>
+              <span>{{ item.quantity }}</span>
+              <button type="button" class="qty-step-btn" [disabled]="itemUpdating" (click)="changeItemQuantity(item, 1)" aria-label="Increase quantity">+</button>
+            </div>
+            <ng-template #readonlyQty>
+              <span>{{ item.quantity }}</span>
+            </ng-template>
+            <div class="item-subtotal-actions">
+              <span>{{ item.subtotal | currency:'PHP':'symbol':'1.2-2' }}</span>
+              <button
+                *ngIf="canEditOrderItems && items.length > 1"
+                type="button"
+                class="void-item-btn"
+                [disabled]="itemUpdating"
+                (click)="voidOrderItem(item)">
+                Void
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="order-breakdown">
+          <div><span>Subtotal</span><strong>{{ order.subtotal | currency:'PHP':'symbol':'1.2-2' }}</strong></div>
+          <div><span>Discount <small *ngIf="order.discount_type !== 'None'">({{ order.discount_type }})</small></span><strong>−{{ order.discount_amount | currency:'PHP':'symbol':'1.2-2' }}</strong></div>
+          <div class="order-total"><span>Final amount due</span><strong>{{ order.total_amount | currency:'PHP':'symbol':'1.2-2' }}</strong></div>
+        </div>
+
+        <div class="paid-notice" *ngIf="order.status === 'Completed'">✓ This order is completed and paid.</div>
+        <div class="paid-notice" *ngIf="order.status === 'Cancelled'">This unpaid order was cancelled.</div>
+        <button class="next-order" type="button" (click)="resetOrder()">Clear and handle next order</button>
+      </section>
+
+      <section class="empty-order" *ngIf="!order"><div class="empty-graphic">▦</div><h2>Ready for the next order</h2><p>Order details and payment options will appear here after scanning or entering an order code.</p></section>
+
+      <section #ordersListSection class="orders-list-card">
+        <div class="orders-list-header">
+          <div>
+            <p class="eyebrow">ORDER HISTORY & QUEUE</p>
+            <h2>All Orders</h2>
+          </div>
+          <div class="order-filter-tabs">
+            <button type="button" [class.active]="orderFilter === 'ALL'" (click)="setOrderFilter('ALL')">All ({{ ordersList.length }})</button>
+            <button type="button" [class.active]="orderFilter === 'ACTIVE'" (click)="setOrderFilter('ACTIVE')">Not Completed</button>
+            <button type="button" [class.active]="orderFilter === 'COMPLETED'" (click)="setOrderFilter('COMPLETED')">Completed</button>
+            <button type="button" [class.active]="orderFilter === 'CANCELLED'" (click)="setOrderFilter('CANCELLED')">Cancelled ({{ cancelledOrdersCount }})</button>
+            <button type="button" class="refresh-orders" (click)="loadOrdersList()">Refresh</button>
+          </div>
+        </div>
+
+        <p class="status-message error" role="alert" *ngIf="ordersListError">{{ ordersListError }}</p>
+
+        <div class="orders-table" *ngIf="filteredOrders.length; else noOrdersState">
+          <div class="orders-row orders-row-head">
+            <span>ORDER #</span>
+            <span>TIME</span>
+            <span>TOTAL</span>
+            <span>STATUS</span>
+            <span class="col-action">ACTION</span>
+          </div>
+          <div class="orders-row" *ngFor="let item of paginatedOrders" [class.selected]="order?.order_number === item.order_number">
+            <strong class="col-order-num">{{ item.order_number }}</strong>
+            <span class="order-time">{{ item.created_at | date:'shortTime' }}</span>
+            <span class="order-amount">{{ item.total_amount | currency:'PHP':'symbol':'1.2-2' }}</span>
+            <span class="col-status">
+              <span class="list-badge" [class.completed]="item.status === 'Completed'" [class.ready]="item.status === 'Ready for Pickup'" [class.cancelled]="item.status === 'Cancelled'">
+                {{ item.status === 'Completed' ? '✓ Completed' : item.status }}
+              </span>
+            </span>
+            <div class="row-actions">
+              <button
+                *ngIf="item.status === 'Paid' || item.status === 'Preparing' || item.status === 'Ready for Pickup'"
+                type="button"
+                class="quick-advance-btn"
+                [disabled]="busyListOrderIds.has(item.order_id)"
+                (click)="quickAdvanceOrder(item)">
+                {{ busyListOrderIds.has(item.order_id) ? 'Updating…' : item.status === 'Paid' ? 'Start Preparing' : item.status === 'Preparing' ? 'Mark Ready' : 'Complete Order' }}
+              </button>
+              <button type="button" class="view-order-btn" (click)="lookupOrder(item.order_number, true)">
+                {{ item.status === 'Pending Payment' ? 'Pay / View' : 'View' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="orders-pagination" *ngIf="filteredOrders.length > 0">
+          <span class="pagination-info">
+            Showing <strong>{{ ordersRangeStart }}–{{ ordersRangeEnd }}</strong> of <strong>{{ filteredOrders.length }}</strong> orders
+          </span>
+          <div class="pagination-controls">
+            <button
+              type="button"
+              class="page-btn"
+              [disabled]="currentOrdersPage <= 1"
+              (click)="goToOrdersPage(currentOrdersPage - 1)">
+              ← Prev
+            </button>
+            <button
+              type="button"
+              class="page-btn"
+              *ngFor="let page of ordersPageNumbers"
+              [class.active]="page === currentOrdersPage"
+              (click)="goToOrdersPage(page)">
+              {{ page }}
+            </button>
+            <button
+              type="button"
+              class="page-btn"
+              [disabled]="currentOrdersPage >= totalOrdersPages"
+              (click)="goToOrdersPage(currentOrdersPage + 1)">
+              Next →
+            </button>
+          </div>
+        </div>
+
+        <ng-template #noOrdersState>
+          <p class="empty-list-note">No orders match this filter yet.</p>
+        </ng-template>
+      </section>
+
+      <section #menuControlSection class="menu-control-card">
+        <div class="menu-control-heading"><div><p class="eyebrow">QUICK MENU CONTROL</p><h2>Menu availability</h2></div><button type="button" class="refresh-menu" (click)="loadMenuAvailability()">Refresh</button></div>
+        <p class="status-message error" role="alert" *ngIf="menuError">{{ menuError }}</p>
+        <div class="menu-availability-list">
+          <div class="menu-availability-row" *ngFor="let item of menuAvailability">
+            <strong>{{ item.product_name }}</strong>
+            <span class="availability-label" [class.unavailable]="!item.is_available">{{ item.is_available ? 'Available' : 'Sold Out' }}</span>
+            <button type="button" class="availability-toggle" (click)="toggleMenuAvailability(item)">{{ item.is_available ? 'Mark sold out' : 'Mark available' }}</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
