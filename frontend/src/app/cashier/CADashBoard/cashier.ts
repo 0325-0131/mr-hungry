@@ -1,10 +1,10 @@
-import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
-import { CurrencyPipe, DatePipe, NgFor, NgIf } from '@angular/common';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';import { CurrencyPipe, DatePipe, NgFor, NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 import QRCode from 'qrcode';
 import { API_BASE_URL } from '../../api-config';
+
 
 interface OrderItem {
   order_item_id?: number;
@@ -100,6 +100,17 @@ export class CashierComponent implements OnInit, OnDestroy {
   scannerLoading = false;
   cameraFacingMode: 'environment' | 'user' = 'environment';
   loading = false;
+  showScrollTop = false;
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.showScrollTop = window.scrollY > 240;
+  }
+
+  scrollToTop(): void {
+    this.activeNav = 'lookup';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   get canEditOrderItems(): boolean {
     return Boolean(
