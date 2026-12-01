@@ -16,7 +16,10 @@
         <p class="hero-description">Big flavor, generous portions, and all your favorites—made fresh and ready when you are.</p>
         <div class="hero-actions">
           <a class="primary-action" routerLink="/customer/menu">Explore the menu <span>→</span></a>
-          <p>Order ahead <span>·</span> Pick up in store</p>
+          <a class="active-order-action" *ngIf="activeOrder" [routerLink]="['/customer/order', activeOrder.order_id]">
+            View Active Order #{{ activeOrder.order_number }} (QR &amp; Status) <span>→</span>
+          </a>
+          <p *ngIf="!activeOrder">Order ahead <span>·</span> Pick up in store</p>
         </div>
         <div class="menu-highlights">
           <span>PASTA</span><i></i><span>WINGS</span><i></i><span>NACHOS</span><i></i><span>FRIES</span><i></i><span>RICE MEALS</span>

@@ -9,7 +9,7 @@ import { MainMenuComponent } from './customer/MainMenu/mainmenu';
 import { CustomerOrderStatusComponent } from './customer/OrderStatus/order-status';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
+  { path: '', redirectTo: 'customer', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'staff-login', component: StaffLoginComponent },
   { path: 'customer', component: StartScreen },

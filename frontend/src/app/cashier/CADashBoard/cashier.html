@@ -1,7 +1,7 @@
 <div class="cashier-app">
   <header class="cashier-header">
     <a class="brand" href="/cashier"><img class="brand-logo" src="/mr-hungry-logo.jpg" alt="Mr. Hungry Kitchen logo" /><span>MR. HUNGRY <small>COUNTER</small></span></a>
-    <div class="cashier-user"><span class="cashier-avatar">{{ cashierName.slice(0, 1).toUpperCase() }}</span><span>{{ cashierName }}</span><a class="back-button" href="/kitchen">Kitchen Display</a><button type="button" class="back-button" (click)="logout()">← Back</button></div>
+    <div class="cashier-user"><span class="cashier-avatar">{{ cashierName.slice(0, 1).toUpperCase() }}</span><span>{{ cashierName }}</span><a class="back-button" href="/kitchen">Kitchen Display</a><button type="button" class="back-button" (click)="backToVerifyOrder()">← Back</button></div>
   </header>
 
   <div class="cashier-workspace">
@@ -80,12 +80,46 @@
         <header class="order-card-header">
           <div><p class="eyebrow">ORDER DETAILS</p><h2>{{ order.order_number }}</h2><span>{{ order.created_at | date:'medium' }}</span></div>
           <div class="order-badges">
+            <span
+              class="dining-badge"
+              [class.takeout]="order.dining_option === 'Takeout'"
+              [class.dine-in]="order.dining_option !== 'Takeout'">
+              {{ order.dining_option === 'Takeout' ? '🛍️ TAKEOUT' : '🍽️ DINE-IN' }}
+            </span>
             <span class="payment-status" [class.paid]="order.payment_status === 'Paid'">{{ order.payment_status }}</span>
             <span class="order-status" [class.paid]="order.status === 'Completed'">{{ order.status }}</span>
           </div>
         </header>
+        <div class="loyalty-member-badge" *ngIf="order.customer_phone">
+          <strong>⭐ Loyalty Member ({{ order.customer_phone }})</strong>
+          <span>+{{ order.points_earned || 0 }} pts to earn</span>
+          <span *ngIf="(order.points_redeemed || 0) > 0">-{{ order.points_redeemed }} pts redeemed</span>
+        </div>
         <section class="payment-section" *ngIf="order.status === 'Pending Payment' && order.payment_status === 'Unpaid'">
-          <div class="payment-title"><div><p class="eyebrow">PAYMENT REQUIRED</p><h3>Collect payment before preparation</h3></div></div>
+          <div class="payment-title">
+            <div><p class="eyebrow">PAYMENT REQUIRED</p><h3>Collect payment before preparation</h3></div>
+            <div class="dining-toggle-bar" role="group" aria-label="Change dining option">
+              <span class="dining-toggle-label">DINING MODE</span>
+              <div class="dining-toggle-group">
+                <button
+                  type="button"
+                  class="dining-toggle-btn dine-in"
+                  [class.active]="order.dining_option !== 'Takeout'"
+                  [disabled]="diningUpdating || discountSaving"
+                  (click)="setDiningOption('Dine In')">
+                  🍽️ Dine-In
+                </button>
+                <button
+                  type="button"
+                  class="dining-toggle-btn takeout"
+                  [class.active]="order.dining_option === 'Takeout'"
+                  [disabled]="diningUpdating || discountSaving"
+                  (click)="setDiningOption('Takeout')">
+                  🛍️ Takeout
+                </button>
+              </div>
+            </div>
+          </div>
           <div class="discount-controls">
             <label>Discount
               <select name="discountSelection" [(ngModel)]="discountSelection">
@@ -196,6 +230,9 @@
             <div>
               <strong>{{ item.product_name }}</strong>
               <small class="unit-price-note" *ngIf="item.unit_price"> ({{ item.unit_price | currency:'PHP':'symbol':'1.2-2' }} each)</small>
+              <small class="redeemed-item-tag" *ngIf="(item.redeemed_qty || 0) > 0">
+                Redeemed x{{ item.redeemed_qty }} (Points)
+              </small>
             </div>
             <div class="item-qty-controls" *ngIf="canEditOrderItems; else readonlyQty">
               <button type="button" class="qty-step-btn" [disabled]="itemUpdating" (click)="changeItemQuantity(item, -1)" aria-label="Decrease quantity">−</button>
@@ -252,6 +289,7 @@
         <div class="orders-table" *ngIf="filteredOrders.length; else noOrdersState">
           <div class="orders-row orders-row-head">
             <span>ORDER #</span>
+            <span>DINING</span>
             <span>TIME</span>
             <span>TOTAL</span>
             <span>STATUS</span>
@@ -259,6 +297,14 @@
           </div>
           <div class="orders-row" *ngFor="let item of paginatedOrders" [class.selected]="order?.order_number === item.order_number">
             <strong class="col-order-num">{{ item.order_number }}</strong>
+            <span class="col-dining">
+              <span
+                class="dining-badge compact"
+                [class.takeout]="item.dining_option === 'Takeout'"
+                [class.dine-in]="item.dining_option !== 'Takeout'">
+                {{ item.dining_option === 'Takeout' ? 'TAKEOUT' : 'DINE-IN' }}
+              </span>
+            </span>
             <span class="order-time">{{ item.created_at | date:'shortTime' }}</span>
             <span class="order-amount">{{ item.total_amount | currency:'PHP':'symbol':'1.2-2' }}</span>
             <span class="col-status">
@@ -321,7 +367,7 @@
         <div class="menu-control-heading"><div><p class="eyebrow">QUICK MENU CONTROL</p><h2>Menu availability</h2></div><button type="button" class="refresh-menu" (click)="loadMenuAvailability()">Refresh</button></div>
         <p class="status-message error" role="alert" *ngIf="menuError">{{ menuError }}</p>
         <div class="menu-availability-list">
-          <div class="menu-availability-row" *ngFor="let item of menuAvailability">
+          <div class="menu-availability-row" *ngFor="let item of activeMenuAvailability">
             <strong>{{ item.product_name }}</strong>
             <span class="availability-label" [class.unavailable]="!item.is_available">{{ item.is_available ? 'Available' : 'Sold Out' }}</span>
             <button type="button" class="availability-toggle" (click)="toggleMenuAvailability(item)">{{ item.is_available ? 'Mark sold out' : 'Mark available' }}</button>

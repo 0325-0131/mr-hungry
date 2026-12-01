@@ -7,9 +7,14 @@ import { API_BASE_URL } from '../../api-config';
 interface CustomerOrderStatus {
   order_id: number;
   order_number: string;
+  dining_option?: 'Dine In' | 'Takeout';
   status: string;
   payment_status: 'Unpaid' | 'Paid';
   created_at: string;
+  customer_phone?: string | null;
+  points_earned?: number;
+  points_redeemed?: number;
+  current_points_balance?: number | string | null;
 }
 
 interface OrderStage {
@@ -17,6 +22,8 @@ interface OrderStage {
   title: string;
   description: string;
 }
+
+const ACTIVE_ORDER_STORAGE_KEY = 'mh_active_order';
 
 @Component({
   selector: 'app-customer-order-status',
@@ -79,6 +86,30 @@ export class CustomerOrderStatusComponent implements OnInit, OnDestroy {
     return currentIndex >= 0 && stageIndex <= currentIndex;
   }
 
+  private syncActiveOrderStorage(order: CustomerOrderStatus): void {
+    try {
+      if (['Completed', 'Cancelled'].includes(order.status)) {
+        localStorage.removeItem(ACTIVE_ORDER_STORAGE_KEY);
+        return;
+      }
+
+      const raw = localStorage.getItem(ACTIVE_ORDER_STORAGE_KEY);
+      const existing = raw ? JSON.parse(raw) : {};
+      localStorage.setItem(
+        ACTIVE_ORDER_STORAGE_KEY,
+        JSON.stringify({
+          order_id: order.order_id,
+          order_number: order.order_number,
+          dining_option: order.dining_option || existing.dining_option || 'Dine In',
+          payment_choice: order.payment_status === 'Paid' ? 'Online' : (existing.payment_choice || 'Cash'),
+          saved_at: existing.saved_at || Date.now(),
+        })
+      );
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+  }
+
   private async buildOrderQr(code: string): Promise<string> {
     try {
       const qrModule = (QRCode as unknown as { default?: typeof QRCode }).default || QRCode;
@@ -117,7 +148,12 @@ export class CustomerOrderStatusComponent implements OnInit, OnDestroy {
       const response = await fetch(`${this.apiBase}/orders/${encodeURIComponent(id)}/status`);
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Could not load this order.');
-      this.order = result as CustomerOrderStatus;
+      const rawOrder = result as CustomerOrderStatus;
+      this.order = {
+        ...rawOrder,
+        dining_option: rawOrder.dining_option === 'Takeout' ? 'Takeout' : 'Dine In',
+      };
+      this.syncActiveOrderStorage(this.order);
       if (!this.qrCode && this.order.order_number) {
         this.qrCode = await this.buildOrderQr(this.order.order_number);
       }

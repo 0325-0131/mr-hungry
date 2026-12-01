@@ -9,7 +9,8 @@ router.get('/', async (req, res) => {
     const [products] = await db.execute(
       `SELECT p.*, c.category_name 
        FROM products p 
-       LEFT JOIN categories c ON p.category_id = c.category_id`
+       LEFT JOIN categories c ON p.category_id = c.category_id
+       WHERE p.is_archived = 0`
     );
     res.json(products);
   } catch (err) {

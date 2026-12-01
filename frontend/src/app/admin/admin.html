@@ -13,6 +13,7 @@
       <button class="nav-btn" data-view="analyticsView" type="button">📈 Sales Analytics</button>
       <button class="nav-btn" data-view="auditView" type="button">🔎 Audit Logs</button>
       <button class="nav-btn" data-view="usersView" type="button">👥 User Management</button>
+      <button class="nav-btn" data-view="loyaltyView" type="button">⭐ Loyalty Points</button>
       <a class="nav-btn kitchen-nav-link" href="/kitchen?from=admin">🍳 Kitchen Display</a>
     </div>
     <button id="logoutBtn" class="nav-btn" type="button">🚪 Logout</button>
@@ -32,11 +33,11 @@
       <section id="dashboardView">
         <div class="kpi-grid">
           <div class="kpi-card">
-            <div class="kpi-label">Total Sales</div>
+            <div class="kpi-label">All-Time Paid Sales</div>
             <div id="kpiSales" class="kpi-value">₱0.00</div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">Total Orders</div>
+            <div class="kpi-label">All-Time Paid Orders</div>
             <div id="kpiOrders" class="kpi-value">0</div>
           </div>
           <div class="kpi-card">
@@ -54,6 +55,7 @@
               <tr>
                 <th>Date &amp; Time</th>
                 <th>Order #</th>
+                <th>TYPE</th>
                 <th>Total Amount</th>
                 <th>Payment Method</th>
               </tr>
@@ -126,6 +128,14 @@
                   <option value="Unavailable">Unavailable</option>
                 </select>
               </div>
+              <div class="form-group">
+                <label for="productPointsEarned">Points Earned (per item)</label>
+                <input id="productPointsEarned" type="number" min="0" step="1" value="0" required />
+              </div>
+              <div class="form-group">
+                <label for="productPointsRequired">Points to Redeem (0 = disabled)</label>
+                <input id="productPointsRequired" type="number" min="0" step="1" value="0" required />
+              </div>
             </div>
             <div class="form-group">
               <label for="productImageFile">Upload a picture (JPEG, PNG, or WebP; up to 5 MB)</label>
@@ -156,11 +166,54 @@
                 <th>Item Name</th>
                 <th>Category</th>
                 <th>Price</th>
+                <th>Points</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="menuTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="loyaltyView" class="hidden">
+        <div class="kpi-grid loyalty-kpis">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Members</div>
+            <div id="loyaltyTotalMembers" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Points Issued</div>
+            <div id="loyaltyPointsIssued" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Points Redeemed</div>
+            <div id="loyaltyPointsRedeemed" class="kpi-value">0</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Loyalty Members</h3>
+            <button id="refreshLoyaltyBtn" class="btn btn-sm" type="button">Refresh</button>
+          </div>
+          <div class="filter-row loyalty-filter-row">
+            <div class="form-group no-margin">
+              <label for="loyaltySearch">Search by phone number</label>
+              <input id="loyaltySearch" type="search" placeholder="Enter customer phone number" />
+            </div>
+          </div>
+          <p id="loyaltyError" class="error-msg hidden" role="alert"></p>
+          <table class="loyalty-table">
+            <thead>
+              <tr>
+                <th>Customer Phone</th>
+                <th>Current Points Balance</th>
+                <th>Total Earned</th>
+                <th>Total Redeemed</th>
+                <th>Total Orders</th>
+              </tr>
+            </thead>
+            <tbody id="loyaltyAccountsBody"></tbody>
           </table>
         </div>
       </section>
@@ -220,6 +273,7 @@
               <tr>
                 <th>Date &amp; Time</th>
                 <th>Order #</th>
+                <th>TYPE</th>
                 <th>Items</th>
                 <th>Total</th>
                 <th>Payment</th>
@@ -250,7 +304,7 @@
             <div class="password-wrap">
               <input
                 id="newPassword"
-                type="password"
+                [type]="showNewPassword ? 'text' : 'password'"
                 placeholder="Password (min. 6 chars)"
                 minlength="6"
                 required
@@ -259,9 +313,10 @@
                 type="button"
                 id="toggleNewPassword"
                 class="toggle-pw-btn"
-                aria-label="Show password"
+                [attr.aria-label]="showNewPassword ? 'Hide password' : 'Show password'"
+                (click)="toggleNewPassword()"
               >
-                Show
+                {{ showNewPassword ? 'Hide' : 'Show' }}
               </button>
             </div>
             <select id="newUserRole" class="role-select" aria-label="New user role">

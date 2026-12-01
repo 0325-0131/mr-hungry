@@ -1,7 +1,16 @@
 <div class="kiosk-shell">
   <header class="kiosk-header">
     <a class="brand" routerLink="/customer"><img class="brand-logo" src="/mr-hungry-logo.jpg" alt="Mr. Hungry Kitchen logo" /><span>MR. HUNGRY <small>KITCHEN</small></span></a>
-    <a class="menu-back" routerLink="/customer">← Back</a>
+    <button
+      *ngIf="screen === 'confirmation'; else welcomeBackLink"
+      type="button"
+      class="menu-back"
+      (click)="backToMenu()">
+      ← Back to Menu
+    </button>
+    <ng-template #welcomeBackLink>
+      <a class="menu-back" routerLink="/customer">← Back</a>
+    </ng-template>
     <div class="header-note"><span class="open-dot"></span> Freshly made, just for you</div>
     <button class="cart-indicator" type="button" (click)="scrollToCart()">
       Your order <span>{{ cartCount }}</span>
@@ -10,6 +19,20 @@
 
   <main class="menu-layout" *ngIf="screen === 'menu'">
     <section class="menu-content">
+      <!-- Active Order / QR Recovery Banner -->
+      <div class="active-order-banner" *ngIf="activeOrder">
+        <div class="active-order-copy">
+          <span class="active-order-pill">ACTIVE ORDER · {{ activeOrder.dining_option.toUpperCase() }}</span>
+          <strong>Order #{{ activeOrder.order_number }}</strong>
+          <small>{{ activeOrder.payment_choice === 'Online' ? 'Online checkout started' : 'Show QR at counter to pay' }}</small>
+        </div>
+        <div class="active-order-actions">
+          <button type="button" class="banner-qr-btn" (click)="reopenActiveOrder()">View QR</button>
+          <a class="banner-track-btn" [routerLink]="['/customer/order', activeOrder.order_id]">Track Status</a>
+          <button type="button" class="banner-dismiss-btn" aria-label="Dismiss active order banner" (click)="clearSavedActiveOrder()">×</button>
+        </div>
+      </div>
+
       <div class="menu-intro">
         <p class="eyebrow">GOOD FOOD. HAPPY MOOD.</p>
         <h1>What sounds good?</h1>
@@ -23,7 +46,7 @@
 
       <p class="notice error" *ngIf="error">{{ error }}</p>
       <div class="loading-state" *ngIf="loading">Loading today’s menu…</div>
-      <div class="empty-state" *ngIf="!loading && !products.length">No menu items are available right now. Please check back soon.</div>
+      <div class="empty-state" *ngIf="!loading && !filteredProducts.length">No menu items are available right now. Please check back soon.</div>
       <div class="product-grid" *ngIf="!loading && filteredProducts.length">
         <article class="product-card" *ngFor="let product of filteredProducts">
           <div class="product-image">
@@ -35,6 +58,10 @@
             <span class="product-category">{{ product.category_name }}</span>
             <h2>{{ product.product_name }}</h2>
             <p>{{ product.description || 'Made fresh and ready to enjoy.' }}</p>
+            <div class="product-points" *ngIf="product.points_earned > 0 || product.points_required > 0">
+              <span class="product-points-earned" *ngIf="product.points_earned > 0">+{{ product.points_earned }} pts</span>
+              <span class="product-points-required" *ngIf="product.points_required > 0">Redeem: {{ product.points_required }} pts</span>
+            </div>
             <div class="product-bottom">
               <strong>{{ product.price | currency:'PHP':'symbol':'1.2-2' }}</strong>
               <button type="button" [disabled]="!product.is_available" [attr.aria-label]="product.is_available ? 'Add ' + product.product_name + ' to order' : product.product_name + ' is sold out'" (click)="addToCart(product)">{{ product.is_available ? 'Add' : 'Sold Out' }} <span *ngIf="product.is_available">+</span></button>
@@ -49,6 +76,26 @@
         <div><p class="eyebrow">YOUR PICKS</p><h2>Order summary</h2></div>
         <span class="cart-count">{{ cartCount }}</span>
       </div>
+      <div class="loyalty-entry">
+        <label for="customerPhone">Mobile Number (for Hungry Points)</label>
+        <input
+          id="customerPhone"
+          type="tel"
+          inputmode="numeric"
+          autocomplete="tel"
+          maxlength="11"
+          pattern="09[0-9]{9}"
+          placeholder="09XXXXXXXXX"
+          [value]="customerPhone"
+          [disabled]="submittingOrder"
+          (input)="onCustomerPhoneInput($event)"
+          aria-describedby="loyaltyLookupMessage" />
+        <p id="loyaltyLookupMessage" class="loyalty-lookup-message" *ngIf="loyaltyLoading">Checking Hungry Points balance…</p>
+        <p class="loyalty-lookup-message" *ngIf="availablePointsBalance !== null">
+          Available Points Balance: <strong>{{ availablePointsBalance }}</strong>
+        </p>
+        <p class="loyalty-lookup-error" role="alert" *ngIf="loyaltyError">{{ loyaltyError }}</p>
+      </div>
       <div class="cart-empty" *ngIf="!cart.length"><span>🛍️</span><strong>Your order is empty</strong><p>Add something delicious from the menu.</p></div>
       <div class="cart-items" *ngIf="cart.length">
         <article class="cart-item" *ngFor="let item of cart">
@@ -58,11 +105,23 @@
             <span>{{ item.quantity }}</span>
             <button type="button" [attr.aria-label]="'Increase ' + item.product_name" (click)="changeQuantity(item.product_id, 1)">+</button>
           </div>
-          <strong class="item-total">{{ item.price * item.quantity | currency:'PHP':'symbol':'1.2-2' }}</strong>
+          <div class="redeem-controls" *ngIf="canRedeem(item)">
+            <span>Redeem with Points</span>
+            <div class="redeem-quantity-controls">
+              <button type="button" [disabled]="item.redeemed_qty <= 0" [attr.aria-label]="'Use fewer points for ' + item.product_name" (click)="changeRedeemedQty(item.product_id, -1)">−</button>
+              <span>{{ item.redeemed_qty }}</span>
+              <button type="button" [disabled]="item.redeemed_qty >= maxRedeemedQty(item)" [attr.aria-label]="'Use more points for ' + item.product_name" (click)="changeRedeemedQty(item.product_id, 1)">+</button>
+            </div>
+          </div>
+          <strong class="item-total">{{ item.price * (item.quantity - item.redeemed_qty) | currency:'PHP':'symbol':'1.2-2' }}</strong>
           <button type="button" class="remove-item" [attr.aria-label]="'Remove ' + item.product_name" (click)="removeFromCart(item.product_id)">×</button>
         </article>
       </div>
       <div class="cart-footer">
+        <div class="points-summary" *ngIf="cart.length">
+          <div><span>Points Used</span><strong>-{{ pointsUsed }} pts</strong></div>
+          <div><span>Points to Earn</span><strong>+{{ pointsToEarn }} pts</strong></div>
+        </div>
         <div class="total-row"><span>Total</span><strong>{{ total | currency:'PHP':'symbol':'1.2-2' }}</strong></div>
         <p>Choose Dine In or Takeout and payment method next</p>
         <button class="checkout-button" type="button" [disabled]="!cart.length" (click)="openPaymentModal()">Confirm order <span>→</span></button>
@@ -85,6 +144,10 @@
       <div class="modal-total-box">
         <span>Total Amount Due</span>
         <strong>{{ total | currency:'PHP':'symbol':'1.2-2' }}</strong>
+      </div>
+      <div class="modal-points-summary">
+        <span>Points Used <strong>-{{ pointsUsed }} pts</strong></span>
+        <span>Points to Earn <strong>+{{ pointsToEarn }} pts</strong></span>
       </div>
 
       <div class="modal-section">

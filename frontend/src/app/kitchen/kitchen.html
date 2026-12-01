@@ -16,12 +16,46 @@
     </div>
   </header>
 
+  <div class="kitchen-filter-bar" *ngIf="!loading" role="group" aria-label="Filter kitchen tickets by dining option">
+    <button
+      type="button"
+      class="kitchen-filter-pill"
+      [class.active]="diningFilter === 'All'"
+      (click)="setDiningFilter('All')">
+      All <span class="filter-count">{{ orders.length }}</span>
+    </button>
+    <button
+      type="button"
+      class="kitchen-filter-pill dine-in"
+      [class.active]="diningFilter === 'Dine In'"
+      (click)="setDiningFilter('Dine In')">
+      🍽️ Dine In <span class="filter-count">{{ dineInCount }}</span>
+    </button>
+    <button
+      type="button"
+      class="kitchen-filter-pill takeout"
+      [class.active]="diningFilter === 'Takeout'"
+      (click)="setDiningFilter('Takeout')">
+      🛍️ Takeout <span class="filter-count">{{ takeoutCount }}</span>
+    </button>
+  </div>
+
   <p class="kitchen-error" role="alert" *ngIf="error">{{ error }}</p>
   <p class="kitchen-loading" *ngIf="loading">Loading paid orders…</p>
-  <section class="kitchen-queue" *ngIf="!loading && orders.length">
-    <article class="kitchen-order" *ngFor="let order of orders">
+  <section class="kitchen-queue" *ngIf="!loading && filteredOrders.length">
+    <article
+      class="kitchen-order"
+      *ngFor="let order of filteredOrders"
+      [class.takeout-ticket]="order.dining_option === 'Takeout'"
+      [class.dine-in-ticket]="order.dining_option !== 'Takeout'">
       <header class="kitchen-order-header">
-        <div>
+        <div class="kitchen-order-title">
+          <span
+            class="kitchen-dining-pill"
+            [class.takeout]="order.dining_option === 'Takeout'"
+            [class.dine-in]="order.dining_option !== 'Takeout'">
+            {{ order.dining_option === 'Takeout' ? '🛍️ TAKEOUT' : '🍽️ DINE-IN' }}
+          </span>
           <span class="queue-label">QUEUE NUMBER</span>
           <h2>{{ order.order_number }}</h2>
         </div>
@@ -42,9 +76,9 @@
       </button>
     </article>
   </section>
-  <section class="kitchen-empty" *ngIf="!loading && !orders.length">
+  <section class="kitchen-empty" *ngIf="!loading && !filteredOrders.length">
     <span>✓</span>
-    <h2>No paid orders waiting</h2>
-    <p>Newly paid orders will appear here automatically.</p>
+    <h2>{{ orders.length ? 'No ' + diningFilter + ' orders waiting' : 'No paid orders waiting' }}</h2>
+    <p>{{ orders.length ? 'Switch filter to All to view active tickets.' : 'Newly paid orders will appear here automatically.' }}</p>
   </section>
 </main>

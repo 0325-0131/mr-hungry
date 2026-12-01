@@ -60,18 +60,23 @@ export class StaffLoginComponent {
         return;
       }
 
-      localStorage.removeItem('mh_admin_token');
-      localStorage.removeItem('mh_cashier_token');
-      localStorage.removeItem('mh_cashier_name');
-      localStorage.removeItem('mh_kitchen_token');
       if (result.user?.role === 'Admin') {
+        localStorage.removeItem('mh_cashier_token');
+        localStorage.removeItem('mh_kitchen_token');
+        localStorage.setItem('mh_staff_role', 'admin');
         localStorage.setItem('mh_admin_token', result.token);
         await this.router.navigate(['/admin']);
       } else if (result.user?.role === 'Cashier') {
+        localStorage.removeItem('mh_admin_token');
+        localStorage.removeItem('mh_kitchen_token');
+        localStorage.setItem('mh_staff_role', 'cashier');
         localStorage.setItem('mh_cashier_token', result.token);
         localStorage.setItem('mh_cashier_name', result.user.full_name || result.user.username);
         await this.router.navigate(['/cashier']);
       } else if (result.user?.role === 'Kitchen') {
+        localStorage.removeItem('mh_admin_token');
+        localStorage.removeItem('mh_cashier_token');
+        localStorage.setItem('mh_staff_role', 'kitchen');
         localStorage.setItem('mh_kitchen_token', result.token);
         localStorage.setItem('mh_cashier_name', result.user.full_name || result.user.username);
         await this.router.navigate(['/kitchen']);

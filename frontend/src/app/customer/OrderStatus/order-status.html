@@ -1,8 +1,19 @@
 <main class="status-page">
   <a class="status-back" routerLink="/customer/menu">← Back to menu</a>
   <section class="status-card">
-    <p class="eyebrow">ORDER TRACKER</p>
-    <h1>Your order progress</h1>
+    <div class="status-header-row">
+      <div>
+        <p class="eyebrow">ORDER TRACKER</p>
+        <h1>Your order progress</h1>
+      </div>
+      <span
+        *ngIf="order"
+        class="dining-mode-badge"
+        [class.takeout]="order.dining_option === 'Takeout'"
+        [class.dine-in]="order.dining_option !== 'Takeout'">
+        {{ order.dining_option === 'Takeout' ? '🛍️ Takeout' : '🍽️ Dine-In' }}
+      </span>
+    </div>
     <p class="status-intro" *ngIf="order">Order <strong>{{ order.order_number }}</strong> · placed {{ order.created_at | date:'short' }}</p>
     <p class="loading" *ngIf="loading">Loading your order…</p>
     <p class="error" role="alert" *ngIf="error">{{ error }}</p>
@@ -17,6 +28,29 @@
           : 'Show this QR code or order number at the counter to pay before preparation starts.' }}
       </small>
     </div>
+
+    <section class="loyalty-status-card" *ngIf="order?.customer_phone">
+      <div class="loyalty-status-heading">
+        <div>
+          <p class="eyebrow">HUNGRY POINTS</p>
+          <strong class="loyalty-member-phone">{{ order.customer_phone }}</strong>
+        </div>
+        <div class="loyalty-credit">
+          <strong>+{{ order.points_earned || 0 }} pts</strong>
+          <span>{{ order.payment_status === 'Paid' ? 'Credited' : 'Credited upon payment' }}</span>
+        </div>
+      </div>
+      <div class="loyalty-status-details">
+        <div *ngIf="(order.points_redeemed || 0) > 0">
+          <span>Points Redeemed</span>
+          <strong>-{{ order.points_redeemed }} pts</strong>
+        </div>
+        <div>
+          <span>Current Points Balance</span>
+          <strong>{{ order.current_points_balance ?? 0 }} pts</strong>
+        </div>
+      </div>
+    </section>
 
     <div class="progress-list" *ngIf="order">
       <div class="progress-step" *ngFor="let step of steps" [class.complete]="isComplete(step.status)">

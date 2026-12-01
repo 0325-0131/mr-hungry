@@ -544,6 +544,25 @@
   flex-wrap: wrap;
 }
 
+.loyalty-member-badge {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  padding: 12px 15px;
+  margin: 16px 0 4px;
+  border: 1px solid rgba(94, 234, 212, 0.26);
+  border-radius: 14px;
+  background: rgba(13, 148, 136, 0.1);
+  color: #5eead4;
+  font-size: 11.5px;
+}
+
+.loyalty-member-badge strong {
+  color: #ccfbf1;
+  font-weight: 800;
+}
+
 .order-status,
 .payment-status {
   padding: 6px 13px;
@@ -561,6 +580,37 @@
   border-color: rgba(52, 211, 153, 0.3);
   background: rgba(16, 185, 129, 0.14);
   color: #6ee7b7;
+}
+
+.dining-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dining-badge.compact {
+  padding: 4px 10px;
+  font-size: 9.5px;
+}
+
+.dining-badge.dine-in {
+  border: 1px solid rgba(251, 146, 60, 0.55);
+  background: rgba(243, 116, 18, 0.22);
+  color: #fdba74;
+}
+
+.dining-badge.takeout {
+  border: 1px solid rgba(45, 212, 191, 0.52);
+  background: rgba(13, 148, 136, 0.24);
+  color: #5eead4;
 }
 
 .order-items {
@@ -581,6 +631,18 @@
 .order-item strong {
   font-weight: 700;
   color: #fff;
+}
+
+.redeemed-item-tag {
+  display: table;
+  padding: 3px 8px;
+  margin-top: 5px;
+  border: 1px solid rgba(94, 234, 212, 0.25);
+  border-radius: 999px;
+  background: rgba(13, 148, 136, 0.12);
+  color: #5eead4;
+  font-size: 10px;
+  font-weight: 750;
 }
 
 .order-item span:last-child {
@@ -643,7 +705,68 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
   margin-bottom: 16px;
+}
+
+.dining-toggle-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dining-toggle-label {
+  color: rgba(245, 239, 232, 0.5);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.dining-toggle-group {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  background: rgba(16, 13, 11, 0.78);
+}
+
+.dining-toggle-btn {
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(245, 239, 232, 0.65);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.dining-toggle-btn:hover:not(:disabled) {
+  color: #fff;
+}
+
+.dining-toggle-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.dining-toggle-btn.dine-in.active {
+  border-color: rgba(251, 146, 60, 0.6);
+  background: rgba(243, 116, 18, 0.26);
+  color: #fdba74;
+  box-shadow: 0 4px 12px rgba(243, 116, 18, 0.22);
+}
+
+.dining-toggle-btn.takeout.active {
+  border-color: rgba(45, 212, 191, 0.6);
+  background: rgba(13, 148, 136, 0.28);
+  color: #5eead4;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.22);
 }
 
 .payment-title h3 {
@@ -979,7 +1102,7 @@
 
 .orders-row {
   display: grid;
-  grid-template-columns: 195px 82px 96px 150px minmax(195px, 1fr);
+  grid-template-columns: 185px 104px 78px 92px 144px minmax(180px, 1fr);
   gap: 12px;
   align-items: center;
   padding: 13px 16px;
@@ -1014,6 +1137,11 @@
 .col-order-num {
   white-space: nowrap;
   color: #fff;
+}
+
+.col-dining {
+  display: flex;
+  align-items: center;
 }
 
 .order-time {

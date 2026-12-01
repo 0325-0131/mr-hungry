@@ -1,6 +1,35 @@
 import { AfterViewInit, Component, ElementRef, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { API_BASE_URL, resolveApiImageUrl } from '../api-config';
+import { isJwtExpired } from '../auth/staff-auth.guard';
+
+type DiningOption = 'Dine In' | 'Takeout';
+
+interface RecentSaleRow {
+  order_number: string;
+  dining_option?: DiningOption;
+  total_amount: number | string;
+  created_at: string;
+  payment_method?: string | null;
+}
+
+interface SalesLogRow {
+  order_id: number;
+  order_number: string;
+  dining_option?: DiningOption;
+  total_amount: number | string;
+  created_at: string;
+  payment_method?: string | null;
+  total_items?: number;
+}
+
+interface LoyaltyAccount {
+  phone_number: string;
+  points_balance: number;
+  total_earned: number;
+  total_redeemed: number;
+  total_orders: number;
+}
 
 @Component({
   selector: 'app-admin',
@@ -23,11 +52,17 @@ export class AdminComponent implements AfterViewInit {
   private readonly auditPageSize = 10;
   private usersList: any[] = [];
   private userStatusFilter: 'ALL' | 'ACTIVE' | 'INACTIVE' = 'ALL';
-  private salesLogs: any[] = [];
+  private salesLogs: SalesLogRow[] = [];
+  private loyaltyAccounts: LoyaltyAccount[] = [];
   private salesPage = 1;
   private readonly salesPageSize = 10;
   private usersPage = 1;
   private readonly usersPageSize = 10;
+  showNewPassword = false;
+
+  toggleNewPassword(): void {
+    this.showNewPassword = !this.showNewPassword;
+  }
 
   ngAfterViewInit(): void {
     const root: any = this.host.nativeElement;
@@ -35,21 +70,6 @@ export class AdminComponent implements AfterViewInit {
     const imageUrlInput = root.querySelector('#productImage');
     const imagePreview = root.querySelector('#productImagePreview');
     const menuFormError = root.querySelector('#menuFormError');
-    const newStaffPasswordInput = root.querySelector('#newStaffPassword');
-    const toggleNewStaffPasswordBtn = root.querySelector('#toggleNewStaffPassword');
-
-    toggleNewStaffPasswordBtn?.addEventListener('click', () => {
-
-      if (!newStaffPasswordInput) return;
-      
-      const isHidden = newStaffPasswordInput.type === 'password';
-      newStaffPasswordInput.type = isHidden ? 'text' : 'password';
-      toggleNewStaffPasswordBtn.textContent = isHidden ? 'Hide' : 'Show';
-      toggleNewStaffPasswordBtn.setAttribute(
-        'aria-label',
-        isHidden ? 'Hide password' : 'Show password'
-      );
-    });
     let previewObjectUrl: string | null = null;
 
     const clearPreviewObjectUrl = () => {
@@ -91,6 +111,11 @@ export class AdminComponent implements AfterViewInit {
         "'": '&#39;',
       })[character] || character);
 
+    const renderDiningBadge = (diningOption?: string): string => {
+      const label = diningOption === 'Takeout' ? 'Takeout' : 'Dine In';
+      return `<span class="dining-badge${label === 'Takeout' ? ' takeout' : ''}">${label}</span>`;
+    };
+
       
 
     const authHeaders = () => ({
@@ -111,8 +136,18 @@ const getTokenPayload = (): any => {
     };
 
     const returnToLogin = () => {
+      if (isJwtExpired(this.token)) {
+        this.token = '';
+        localStorage.removeItem('mh_admin_token');
+        localStorage.removeItem('mh_staff_role');
+      }
+      void this.router.navigate(['/login']);
+    };
+
+    const signOut = () => {
       this.token = '';
       localStorage.removeItem('mh_admin_token');
+      localStorage.removeItem('mh_staff_role');
       void this.router.navigate(['/login']);
     };
 
@@ -145,18 +180,20 @@ const getTokenPayload = (): any => {
 
       const tbody = root.querySelector('#recentSalesBody');
       if (tbody) {
+        const recentSales: RecentSaleRow[] = Array.isArray(data.recentSales) ? data.recentSales : [];
         tbody.innerHTML =
-          (data.recentSales || [])
+          recentSales
             .map(
-              (row: any) => `
+              (row: RecentSaleRow) => `
               <tr>
-                <td>${new Date(row.created_at).toLocaleString()}</td>
-                <td>#${row.order_number}</td>
+                <td>${escapeHtml(new Date(row.created_at).toLocaleString())}</td>
+                <td>#${escapeHtml(row.order_number)}</td>
+                <td>${renderDiningBadge(row.dining_option || 'Dine In')}</td>
                 <td>${peso(row.total_amount)}</td>
-                <td>${row.payment_method || 'Pending'}</td>
+                <td>${escapeHtml(row.payment_method || 'Pending')}</td>
               </tr>`
             )
-            .join('') || `<tr><td colspan="4">No recent sales yet.</td></tr>`;
+            .join('') || `<tr><td colspan="5">No recent sales yet.</td></tr>`;
       }
     };
 
@@ -175,7 +212,10 @@ const getTokenPayload = (): any => {
             }" data-cat="${c.category_id}">${c.category_name}</button>`
         )
         .join('');
-      tabsEl.innerHTML = allTab + catTabs;
+      const hiddenTab = `<button type="button" class="tab-btn ${
+        this.selectedCategory === 'HIDDEN' ? 'active' : ''
+      }" data-cat="HIDDEN">Hidden</button>`;
+      tabsEl.innerHTML = allTab + catTabs + hiddenTab;
 
       tabsEl.querySelectorAll('.tab-btn').forEach((b: any) => {
         b.addEventListener('click', () => {
@@ -188,7 +228,9 @@ const getTokenPayload = (): any => {
 
     const renderMenuTable = () => {
       const filtered =
-        this.selectedCategory === 'ALL'
+        this.selectedCategory === 'HIDDEN'
+          ? this.products.filter((p: any) => Number(p.is_archived) === 1)
+          : this.selectedCategory === 'ALL'
           ? this.products
           : this.products.filter(
               (p: any) => String(p.category_id) === String(this.selectedCategory)
@@ -200,30 +242,43 @@ const getTokenPayload = (): any => {
       tbody.innerHTML =
         filtered
           .map((p: any) => {
+            const isArchived = Number(p.is_archived) === 1;
             const isAvail = Boolean(p.is_available);
             const nextAvail = !isAvail;
+            const pointsEarned = Number(p.points_earned) || 0;
+            const pointsRequired = Number(p.points_required) || 0;
             return `
               <tr>
                 <td><strong>${p.product_name}</strong></td>
                 <td>${p.category_name || ''}</td>
                 <td>${peso(p.price)}</td>
-                <td><span class="badge ${
-                  isAvail ? 'badge-avail' : 'badge-unavail'
-                }">${isAvail ? 'Available' : 'Sold Out'}</span></td>
                 <td>
-                  <button type="button" class="btn btn-sm" data-toggle-id="${
-                    p.product_id
-                  }" data-next-avail="${nextAvail}">Set ${nextAvail ? 'Available' : 'Sold Out'}</button>
+                  <div class="points-badges">
+                    <span class="points-badge points-earned">+${pointsEarned} pts</span>
+                    <span class="points-badge points-required">Redeem: ${pointsRequired} pts</span>
+                  </div>
+                </td>
+                <td><span class="badge ${
+                  isArchived ? 'badge-hidden' : isAvail ? 'badge-avail' : 'badge-unavail'
+                }">${isArchived ? 'Hidden' : isAvail ? 'Available' : 'Sold Out'}</span></td>
+                <td>
+                  ${
+                    isArchived
+                      ? ''
+                      : `<button type="button" class="btn btn-sm" data-toggle-id="${
+                          p.product_id
+                        }" data-next-avail="${nextAvail}">Set ${nextAvail ? 'Available' : 'Sold Out'}</button>`
+                  }
                   <button type="button" class="btn btn-sm" data-edit-id="${
                     p.product_id
                   }">Edit</button>
-                  <button type="button" class="btn btn-sm btn-danger" data-delete-id="${
+                  <button type="button" class="btn btn-sm" data-archive-id="${
                     p.product_id
-                  }">Delete</button>
+                  }" data-is-archived="${isArchived}">${isArchived ? 'Unhide' : 'Hide'}</button>
                 </td>
               </tr>`;
           })
-          .join('') || `<tr><td colspan="5">No menu items found.</td></tr>`;
+          .join('') || `<tr><td colspan="6">No menu items found.</td></tr>`;
 
       tbody.querySelectorAll('[data-toggle-id]').forEach((btn: any) => {
         btn.addEventListener('click', async () => {
@@ -257,6 +312,8 @@ const getTokenPayload = (): any => {
           const nameEl = root.querySelector('#productName');
           const catEl = root.querySelector('#categorySelect');
           const priceEl = root.querySelector('#productPrice');
+          const pointsEarnedEl = root.querySelector('#productPointsEarned');
+          const pointsRequiredEl = root.querySelector('#productPointsRequired');
           const availEl = root.querySelector('#productAvailability');
           const imgEl = root.querySelector('#productImage');
           const descEl = root.querySelector('#productDesc');
@@ -266,6 +323,8 @@ const getTokenPayload = (): any => {
           if (nameEl) nameEl.value = item.product_name;
           if (catEl) catEl.value = String(item.category_id);
           if (priceEl) priceEl.value = String(item.price);
+          if (pointsEarnedEl) pointsEarnedEl.value = String(Number(item.points_earned) || 0);
+          if (pointsRequiredEl) pointsRequiredEl.value = String(Number(item.points_required) || 0);
           if (availEl) availEl.value = item.availability;
           if (imgEl) imgEl.value = item.image_url || '';
           if (imageFileInput) imageFileInput.value = '';
@@ -280,45 +339,73 @@ const getTokenPayload = (): any => {
         });
       });
 
-      tbody.querySelectorAll('[data-delete-id]').forEach((btn: any) => {
+      tbody.querySelectorAll('[data-archive-id]').forEach((btn: any) => {
         btn.addEventListener('click', async () => {
-          const id = btn.dataset.deleteId;
-          if (!id || !confirm('Delete this menu item?')) return;
-          const res = await fetch(`${this.apiBase}/products/${id}`, {
-            method: 'DELETE',
+          const id = btn.dataset.archiveId;
+          const isArchived = btn.dataset.isArchived === 'true';
+          if (!id || !confirm(`${isArchived ? 'Unhide' : 'Hide'} this menu item?`)) return;
+          const url = isArchived
+            ? `${this.apiBase}/products/${id}/restore`
+            : `${this.apiBase}/products/${id}`;
+          const res = await fetch(url, {
+            method: isArchived ? 'PATCH' : 'DELETE',
             headers: authHeaders(),
           });
           if (res.status === 401 || res.status === 403) {
             returnToLogin();
             return;
           }
-          if (res.ok) loadMenuData();
+          if (res.ok) {
+            loadMenuData();
+          } else {
+            const result = await res.json();
+            window.alert(result.message || `Could not ${isArchived ? 'unhide' : 'hide'} menu item.`);
+          }
         });
       });
     };
 
     const loadMenuData = async () => {
-      const [catRes, prodRes] = await Promise.all([
-        fetch(`${this.apiBase}/categories`, { headers: authHeaders() }),
-        fetch(`${this.apiBase}/products`, { headers: authHeaders() }),
-      ]);
-      if (catRes.status === 401 || catRes.status === 403 || prodRes.status === 401 || prodRes.status === 403) {
-        returnToLogin();
-        return;
+      if (menuFormError) {
+        menuFormError.textContent = '';
+        menuFormError.classList.add('hidden');
       }
+      try {
+        const [catRes, prodRes] = await Promise.all([
+          fetch(`${this.apiBase}/categories`, { headers: authHeaders() }),
+          fetch(`${this.apiBase}/admin/products`, { headers: authHeaders() }),
+        ]);
+        if (catRes.status === 401 || catRes.status === 403 || prodRes.status === 401 || prodRes.status === 403) {
+          returnToLogin();
+          return;
+        }
+        if (!catRes.ok || !prodRes.ok) {
+          throw new Error('Could not load menu items.');
+        }
 
-      this.categories = await catRes.json();
-      this.products = await prodRes.json();
+        const categories = await catRes.json();
+        const products = await prodRes.json();
+        if (!Array.isArray(categories) || !Array.isArray(products)) {
+          throw new Error('The menu service returned an invalid product list.');
+        }
+        this.categories = categories;
+        this.products = products;
 
-      const select = root.querySelector('#categorySelect');
-      if (select) {
-        select.innerHTML = this.categories
-          .map((c: any) => `<option value="${c.category_id}">${c.category_name}</option>`)
-          .join('');
+        const select = root.querySelector('#categorySelect');
+        if (select) {
+          select.innerHTML = this.categories
+            .map((c: any) => `<option value="${c.category_id}">${c.category_name}</option>`)
+            .join('');
+        }
+
+        renderCategoryTabs();
+        renderMenuTable();
+      } catch (error) {
+        if (menuFormError) {
+          menuFormError.textContent = error instanceof Error ? error.message : 'Could not load menu items.';
+          menuFormError.classList.remove('hidden');
+        }
       }
-
-      renderCategoryTabs();
-      renderMenuTable();
     };
 
     const resetMenuForm = () => {
@@ -358,7 +445,7 @@ const getTokenPayload = (): any => {
 
       const total = this.salesLogs.length;
       if (!total) {
-        tbody.innerHTML = `<tr><td colspan="5">No sales records match this filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6">No sales records match this filter.</td></tr>`;
         paginationEl?.classList.add('hidden');
         return;
       }
@@ -371,13 +458,14 @@ const getTokenPayload = (): any => {
 
       tbody.innerHTML = pageRows
         .map(
-          (r: any) => `
+          (r: SalesLogRow) => `
           <tr>
-            <td>${new Date(r.created_at).toLocaleString()}</td>
-            <td>#${r.order_number}</td>
+            <td>${escapeHtml(new Date(r.created_at).toLocaleString())}</td>
+            <td>#${escapeHtml(r.order_number)}</td>
+            <td>${renderDiningBadge(r.dining_option || 'Dine In')}</td>
             <td>${r.total_items ?? 0}</td>
             <td>${peso(r.total_amount)}</td>
-            <td>${r.payment_method || '—'}</td>
+            <td>${escapeHtml(r.payment_method || '—')}</td>
           </tr>`
         )
         .join('');
@@ -435,6 +523,62 @@ const getTokenPayload = (): any => {
       this.salesLogs = Array.isArray(rows) ? rows : [];
       this.salesPage = 1;
       renderSalesPage();
+    };
+
+    const renderLoyaltyTable = () => {
+      const tbody = root.querySelector('#loyaltyAccountsBody');
+      if (!tbody) return;
+      const search = String(root.querySelector('#loyaltySearch')?.value || '')
+        .trim()
+        .toLowerCase();
+      const accounts = this.loyaltyAccounts.filter((account) =>
+        account.phone_number.toLowerCase().includes(search)
+      );
+      tbody.innerHTML = accounts
+        .map(
+          (account) => `
+            <tr>
+              <td>${escapeHtml(account.phone_number)}</td>
+              <td>${Number(account.points_balance) || 0}</td>
+              <td>${Number(account.total_earned) || 0}</td>
+              <td>${Number(account.total_redeemed) || 0}</td>
+              <td>${Number(account.total_orders) || 0}</td>
+            </tr>`
+        )
+        .join('') || `<tr><td colspan="5">${search ? 'No matching loyalty members.' : 'No loyalty members yet.'}</td></tr>`;
+    };
+
+    const loadLoyalty = async () => {
+      const errorEl = root.querySelector('#loyaltyError');
+      if (errorEl) {
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+      }
+      try {
+        const res = await fetch(`${this.apiBase}/admin/loyalty`, { headers: authHeaders() });
+        if (res.status === 401 || res.status === 403) {
+          returnToLogin();
+          return;
+        }
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.message || 'Could not load loyalty accounts.');
+
+        const summary = result.summary || {};
+        const totalMembers = root.querySelector('#loyaltyTotalMembers');
+        const pointsIssued = root.querySelector('#loyaltyPointsIssued');
+        const pointsRedeemed = root.querySelector('#loyaltyPointsRedeemed');
+        if (totalMembers) totalMembers.textContent = String(Number(summary.totalMembers) || 0);
+        if (pointsIssued) pointsIssued.textContent = String(Number(summary.totalPointsIssued) || 0);
+        if (pointsRedeemed) pointsRedeemed.textContent = String(Number(summary.totalPointsRedeemed) || 0);
+        this.loyaltyAccounts = Array.isArray(result.accounts) ? result.accounts : [];
+        renderLoyaltyTable();
+      } catch (error) {
+        if (errorEl) {
+          errorEl.textContent =
+            error instanceof Error ? error.message : 'Could not load loyalty accounts.';
+          errorEl.classList.remove('hidden');
+        }
+      }
     };
 
     const renderAuditPage = () => {
@@ -931,6 +1075,7 @@ const renderUsersTable = () => {
       analyticsView: 'Sales Analytics',
       auditView: 'Audit Logs',
       usersView: 'User Management',
+      loyaltyView: 'Loyalty Points',
     };
 
     root.querySelectorAll('.nav-btn[data-view]').forEach((btn: any) => {
@@ -939,7 +1084,7 @@ const renderUsersTable = () => {
         btn.classList.add('active');
 
         const targetId = btn.dataset.view || 'dashboardView';
-        ['dashboardView', 'menuView', 'salesView', 'analyticsView', 'auditView', 'usersView'].forEach((id) => {
+        ['dashboardView', 'menuView', 'salesView', 'analyticsView', 'auditView', 'usersView', 'loyaltyView'].forEach((id) => {
           root.querySelector(`#${id}`)?.classList.toggle('hidden', id !== targetId);
         });
         const titleEl = root.querySelector('#topbarTitle');
@@ -951,10 +1096,13 @@ const renderUsersTable = () => {
         if (targetId === 'analyticsView') loadAnalytics();
         if (targetId === 'auditView') loadAuditLogs();
         if (targetId === 'usersView') loadUsers();
+        if (targetId === 'loyaltyView') loadLoyalty();
       });
     });
 
     root.querySelector('#refreshUsersBtn')?.addEventListener('click', () => loadUsers());
+    root.querySelector('#refreshLoyaltyBtn')?.addEventListener('click', () => loadLoyalty());
+    root.querySelector('#loyaltySearch')?.addEventListener('input', renderLoyaltyTable);
     root.querySelectorAll('[data-user-filter]').forEach((btn: any) => {
       btn.addEventListener('click', () => {
         this.userStatusFilter = (btn.dataset.userFilter as 'ALL' | 'ACTIVE' | 'INACTIVE') || 'ALL';
@@ -996,6 +1144,7 @@ const renderUsersTable = () => {
         const result = await res.json();
         if (!res.ok) throw new Error(result.message || 'Could not create user account.');
 
+        this.showNewPassword = false;
         if (usernameInput) usernameInput.value = '';
         if (passwordInput) passwordInput.value = '';
         if (roleSelect) roleSelect.value = 'Cashier';
@@ -1016,8 +1165,15 @@ const renderUsersTable = () => {
     });
     root.querySelector('#exportAnalyticsBtn')?.addEventListener('click', exportAnalyticsCsv);
 
-    root.querySelector('#logoutBtn')?.addEventListener('click', returnToLogin);
-    root.querySelector('#backBtn')?.addEventListener('click', returnToLogin);
+    root.querySelector('#logoutBtn')?.addEventListener('click', signOut);
+    root.querySelector('#backBtn')?.addEventListener('click', () => {
+      const dashboardButton = root.querySelector('[data-view="dashboardView"]');
+      if (dashboardButton?.classList.contains('active')) {
+        void this.router.navigate(['/customer']);
+      } else {
+        dashboardButton?.click();
+      }
+    });
 
     root.querySelector('#menuItemForm')?.addEventListener('submit', async (e: any) => {
       e.preventDefault();
@@ -1030,6 +1186,8 @@ const renderUsersTable = () => {
         product_name: root.querySelector('#productName')?.value.trim() || '',
         category_id: Number(root.querySelector('#categorySelect')?.value || 0),
         price: Number(root.querySelector('#productPrice')?.value || 0),
+        points_earned: Number(root.querySelector('#productPointsEarned')?.value || 0),
+        points_required: Number(root.querySelector('#productPointsRequired')?.value || 0),
         availability: root.querySelector('#productAvailability')?.value || 'Available',
         image_url: imageUrlInput?.value.trim() || '',
         description: root.querySelector('#productDesc')?.value.trim() || null,

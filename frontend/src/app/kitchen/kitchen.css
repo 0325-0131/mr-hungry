@@ -9,11 +9,24 @@ h1{margin:6px 0 0;font-size:clamp(25px,3vw,36px);letter-spacing:-.04em}
 .chime-toggle,.kitchen-logout{padding:10px 13px;border:1px solid #51483d;border-radius:9px;background:#23211e;color:#f5f1ec;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .chime-toggle.enabled{border-color:#f37412;background:#332014;color:#ffb36b}
 .kitchen-logout:hover{border-color:#f37412}
+.kitchen-filter-bar{display:flex;flex-wrap:wrap;gap:10px;padding:18px 0 4px}
+.kitchen-filter-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border:1px solid #39342e;border-radius:999px;background:#1a1917;color:#b6ada4;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;transition:all .16s ease}
+.kitchen-filter-pill:hover{border-color:#f37412;color:#f5f1ec}
+.kitchen-filter-pill.active{border-color:#f37412;background:#f37412;color:#fff}
+.kitchen-filter-pill.dine-in.active{border-color:#f59e0b;background:rgba(243,116,18,.24);color:#fdba74}
+.kitchen-filter-pill.takeout.active{border-color:#2dd4bf;background:rgba(13,148,136,.26);color:#5eead4}
+.filter-count{padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.28);font-size:11px;font-weight:900;font-variant-numeric:tabular-nums}
 .kitchen-error{margin:18px 0 0;padding:12px;border-radius:8px;background:#381d19;color:#ff9b8e;font-size:13px}
 .kitchen-loading,.kitchen-empty{color:#b6ada4;text-align:center}
 .kitchen-queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px;padding:24px 0}
-.kitchen-order{display:flex;flex-direction:column;min-height:330px;padding:20px;border:1px solid #39342e;border-radius:15px;background:#1a1917;box-shadow:0 10px 30px #0005}
+.kitchen-order{display:flex;flex-direction:column;min-height:330px;padding:20px;border:1px solid #39342e;border-top-width:4px;border-radius:15px;background:#1a1917;box-shadow:0 10px 30px #0005}
+.kitchen-order.dine-in-ticket{border-top-color:#f59e0b}
+.kitchen-order.takeout-ticket{border-top-color:#2dd4bf}
 .kitchen-order-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid #39342e}
+.kitchen-order-title{display:grid;justify-items:start;gap:4px}
+.kitchen-dining-pill{display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.kitchen-dining-pill.dine-in{border:1px solid rgba(251,146,60,.55);background:rgba(243,116,18,.22);color:#fdba74}
+.kitchen-dining-pill.takeout{border:1px solid rgba(45,212,191,.55);background:rgba(13,148,136,.24);color:#5eead4}
 .queue-label{color:#b6ada4;font-size:9px;font-weight:800;letter-spacing:.16em}
 .kitchen-order h2{margin:5px 0 0;font-size:22px;letter-spacing:.04em}
 .kitchen-order-meta{display:grid;justify-items:end;gap:8px}

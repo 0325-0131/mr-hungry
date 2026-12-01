@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angula
 import { DatePipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { Router } from '@angular/router';
 import { API_BASE_URL } from '../api-config';
+import { isJwtExpired } from '../auth/staff-auth.guard';
 
 interface KitchenOrderItem {
   product_name: string;
@@ -11,6 +12,7 @@ interface KitchenOrderItem {
 interface KitchenOrder {
   order_id: number;
   order_number: string;
+  dining_option: 'Dine In' | 'Takeout';
   status: 'Paid' | 'Preparing';
   created_at: string;
   items: KitchenOrderItem[];
@@ -36,23 +38,61 @@ export class KitchenComponent implements OnInit, OnDestroy {
   busyOrderIds = new Set<number>();
 
   orders: KitchenOrder[] = [];
+  diningFilter: 'All' | 'Dine In' | 'Takeout' = 'All';
   now = Date.now();
   loading = true;
   soundEnabled = false;
   error = '';
 
-  get dashboardReturnTarget(): '/admin' | '/cashier' | null {
-    const params = new URLSearchParams(window.location.search);
-    const fromAdmin = params.get('from') === 'admin';
-    const hasAdminToken = Boolean(localStorage.getItem('mh_admin_token'));
-    const hasCashierToken = Boolean(localStorage.getItem('mh_cashier_token'));
+  get dineInCount(): number {
+    return this.orders.filter((order) => order.dining_option !== 'Takeout').length;
+  }
 
-    if (fromAdmin || (hasAdminToken && !hasCashierToken)) {
-      return '/admin';
+  get takeoutCount(): number {
+    return this.orders.filter((order) => order.dining_option === 'Takeout').length;
+  }
+
+  get filteredOrders(): KitchenOrder[] {
+    if (this.diningFilter === 'Dine In') {
+      return this.orders.filter((order) => order.dining_option !== 'Takeout');
     }
-    if (hasCashierToken) {
-      return '/cashier';
+    if (this.diningFilter === 'Takeout') {
+      return this.orders.filter((order) => order.dining_option === 'Takeout');
     }
+    return this.orders;
+  }
+
+  setDiningFilter(filter: 'All' | 'Dine In' | 'Takeout'): void {
+    this.diningFilter = filter;
+  }
+
+  get activeStaffRole(): 'admin' | 'cashier' | 'kitchen' | null {
+    const hasValidToken = (key: string): boolean => {
+      const token = localStorage.getItem(key);
+      return Boolean(token && !isJwtExpired(token));
+    };
+    const role = localStorage.getItem('mh_staff_role');
+    if (
+      (role === 'admin' && hasValidToken('mh_admin_token')) ||
+      (role === 'cashier' && hasValidToken('mh_cashier_token')) ||
+      (role === 'kitchen' && hasValidToken('mh_kitchen_token'))
+    ) {
+      return role;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('from') === 'admin' && hasValidToken('mh_admin_token')) {
+      return 'admin';
+    }
+    if (hasValidToken('mh_cashier_token')) return 'cashier';
+    if (hasValidToken('mh_admin_token')) return 'admin';
+    if (hasValidToken('mh_kitchen_token')) return 'kitchen';
+    return null;
+  }
+
+  get dashboardReturnTarget(): '/admin' | '/cashier' | null {
+    if (this.activeStaffRole === 'admin') return '/admin';
+    if (this.activeStaffRole === 'cashier') return '/cashier';
     return null;
   }
 
@@ -114,10 +154,15 @@ export class KitchenComponent implements OnInit, OnDestroy {
     this.busyOrderIds.add(order.order_id);
     this.error = '';
     try {
+      const tokenKey = this.staffTokenKey();
       const response = await fetch(`${this.apiBase}/orders/${order.order_id}/status`, {
         method: 'PATCH',
-        headers: { Authorization: `Bearer ${this.staffToken()}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem(tokenKey) || ''}` },
       });
+      if (response.status === 401) {
+        this.handleUnauthorized(tokenKey);
+        return;
+      }
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Could not advance this order.');
       await this.loadQueue();
@@ -143,26 +188,41 @@ export class KitchenComponent implements OnInit, OnDestroy {
     localStorage.removeItem('mh_cashier_token');
     localStorage.removeItem('mh_cashier_name');
     localStorage.removeItem('mh_kitchen_token');
-    void this.router.navigate(['/staff-login']);
+    localStorage.removeItem('mh_staff_role');
+    void this.router.navigate(['/login']);
   }
 
-  private staffToken(): string {
-    return localStorage.getItem('mh_admin_token')
-      || localStorage.getItem('mh_cashier_token')
-      || localStorage.getItem('mh_kitchen_token')
-      || '';
+  private staffTokenKey(): string {
+    const role = this.activeStaffRole ?? localStorage.getItem('mh_staff_role');
+    if (role === 'admin') return 'mh_admin_token';
+    if (role === 'cashier') return 'mh_cashier_token';
+    return 'mh_kitchen_token';
+  }
+
+  private handleUnauthorized(tokenKey: string): void {
+    if (this.refreshTimer) {
+      clearInterval(this.refreshTimer);
+      this.refreshTimer = null;
+    }
+    localStorage.removeItem(tokenKey);
+    localStorage.removeItem('mh_staff_role');
+    void this.router.navigate(['/staff-login']);
   }
 
   private async loadQueue(): Promise<void> {
     if (this.queueLoading) return;
     this.queueLoading = true;
     try {
+      const tokenKey = this.staffTokenKey();
       const response = await fetch(`${this.apiBase}/kitchen/orders`, {
-        headers: { Authorization: `Bearer ${this.staffToken()}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem(tokenKey) || ''}` },
       });
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401) {
+        this.handleUnauthorized(tokenKey);
+        return;
+      }
+      if (response.status === 403) {
         this.error = 'Your staff session is invalid or does not have kitchen access.';
-        this.logout();
         return;
       }
       const orders = await response.json();
@@ -176,7 +236,10 @@ export class KitchenComponent implements OnInit, OnDestroy {
         if (newPaidOrderArrived) this.playChime();
       }
       this.knownPaidOrderIds = paidOrderIds;
-      this.orders = orders as KitchenOrder[];
+      this.orders = (orders as KitchenOrder[]).map((order) => ({
+        ...order,
+        dining_option: order.dining_option === 'Takeout' ? 'Takeout' : 'Dine In',
+      }));
       this.error = '';
       this.hasLoadedQueue = true;
     } catch (error) {

@@ -63,6 +63,39 @@
   letter-spacing: 0.2em;
 }
 
+.status-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dining-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dining-mode-badge.dine-in {
+  border: 1px solid rgba(251, 146, 60, 0.5);
+  background: rgba(243, 116, 18, 0.2);
+  color: #fdba74;
+}
+
+.dining-mode-badge.takeout {
+  border: 1px solid rgba(45, 212, 191, 0.5);
+  background: rgba(13, 148, 136, 0.22);
+  color: #5eead4;
+}
+
 h1 {
   margin: 9px 0 8px;
   font-size: clamp(27px, 5vw, 38px);
@@ -124,6 +157,69 @@ h1 {
   color: rgba(245, 239, 232, 0.56);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.loyalty-status-card {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  margin: 0 0 26px;
+  border: 1px solid rgba(94, 234, 212, 0.24);
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 75% 90% at 95% 0%, rgba(13, 148, 136, 0.13) 0%, transparent 65%),
+    rgba(16, 13, 11, 0.72);
+}
+
+.loyalty-status-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.loyalty-member-phone {
+  display: block;
+  margin-top: 6px;
+  color: #ccfbf1;
+  font-size: 14px;
+}
+
+.loyalty-credit {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+
+.loyalty-credit strong {
+  color: #5eead4;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.loyalty-credit span,
+.loyalty-status-details span {
+  color: rgba(245, 239, 232, 0.56);
+  font-size: 11px;
+}
+
+.loyalty-status-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.loyalty-status-details > div {
+  display: grid;
+  gap: 5px;
+}
+
+.loyalty-status-details strong {
+  color: #fff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Order Progress Timeline */

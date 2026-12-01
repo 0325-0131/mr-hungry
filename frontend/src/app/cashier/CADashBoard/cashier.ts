@@ -13,11 +13,13 @@ interface OrderItem {
   quantity: number;
   unit_price: number;
   subtotal: number;
+  redeemed_qty?: number;
 }
 
 interface OrderRecord {
   order_id: number;
   order_number: string;
+  dining_option: 'Dine In' | 'Takeout';
   subtotal: number;
   discount_type: string;
   discount_amount: number;
@@ -26,11 +28,15 @@ interface OrderRecord {
   payment_status: 'Unpaid' | 'Paid';
   paid_at: string | null;
   created_at: string;
+  customer_phone?: string | null;
+  points_earned?: number;
+  points_redeemed?: number;
 }
 
 interface OrderSummary {
   order_id: number;
   order_number: string;
+  dining_option: 'Dine In' | 'Takeout';
   total_amount: number;
   status: string;
   payment_status: 'Unpaid' | 'Paid';
@@ -42,6 +48,7 @@ interface CashierMenuItem {
   product_name: string;
   price?: number;
   is_available: boolean | number;
+  is_archived?: boolean | number;
 }
 
 @Component({
@@ -86,6 +93,7 @@ export class CashierComponent implements OnInit, OnDestroy {
   discountSelection: 'None' | 'Student / Senior / PWD (20%)' | 'Fixed Amount' | 'Percentage' = 'None';
   discountCustomValue = '';
   discountSaving = false;
+  diningUpdating = false;
   selectedAddProductId = '';
   selectedAddQty = 1;
   itemUpdating = false;
@@ -121,7 +129,11 @@ export class CashierComponent implements OnInit, OnDestroy {
   }
 
   get availableProductsForOrder(): CashierMenuItem[] {
-    return this.menuAvailability.filter((item) => Boolean(item.is_available));
+    return this.menuAvailability.filter((item) => !item.is_archived && Boolean(item.is_available));
+  }
+
+  get activeMenuAvailability(): CashierMenuItem[] {
+    return this.menuAvailability.filter((item) => !item.is_archived);
   }
 
   get pendingOrdersCount(): number {
@@ -233,9 +245,14 @@ export class CashierComponent implements OnInit, OnDestroy {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Could not load orders list.');
 
-      this.ordersList = (Array.isArray(result) ? result : []).filter(
-        (o: OrderSummary) => o.status !== 'Pending Payment' || this.verifiedOrderIds.has(o.order_id),
-      );
+      this.ordersList = (Array.isArray(result) ? result : [])
+        .map((o: OrderSummary) => ({
+          ...o,
+          dining_option: (o.dining_option === 'Takeout' ? 'Takeout' : 'Dine In') as 'Dine In' | 'Takeout',
+        }))
+        .filter(
+          (o: OrderSummary) => o.status !== 'Pending Payment' || this.verifiedOrderIds.has(o.order_id),
+        );
 
       if (this.ordersPage > this.totalOrdersPages) {
         this.ordersPage = this.totalOrdersPages;
@@ -370,7 +387,10 @@ export class CashierComponent implements OnInit, OnDestroy {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Order not found.');
-      this.order = result.order;
+      this.order = {
+        ...result.order,
+        dining_option: result.order.dining_option === 'Takeout' ? 'Takeout' : 'Dine In',
+      };
       this.items = result.items;
       this.identifier = result.order.order_number;
       this.amountPaid = result.order.total_amount.toString();
@@ -454,7 +474,10 @@ export class CashierComponent implements OnInit, OnDestroy {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Unable to update order items.');
 
-      this.order = result.order;
+      this.order = {
+        ...result.order,
+        dining_option: result.order.dining_option === 'Takeout' ? 'Takeout' : 'Dine In',
+      };
       this.items = result.items;
       if (this.order?.status === 'Pending Payment') {
         this.amountPaid = Number(this.order.total_amount).toFixed(2);
@@ -656,6 +679,50 @@ export class CashierComponent implements OnInit, OnDestroy {
     }
   }
 
+  async setDiningOption(nextOption: 'Dine In' | 'Takeout'): Promise<void> {
+    if (
+      !this.order ||
+      this.order.status !== 'Pending Payment' ||
+      this.order.payment_status !== 'Unpaid' ||
+      this.diningUpdating ||
+      this.order.dining_option === nextOption
+    ) {
+      return;
+    }
+
+    this.diningUpdating = true;
+    this.error = '';
+    this.message = '';
+    try {
+      const response = await fetch(`${this.apiBase}/orders/${this.order.order_id}/dining-option`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('mh_cashier_token') || ''}`,
+        },
+        body: JSON.stringify({ dining_option: nextOption }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Unable to update dining option.');
+
+      const updatedOption: 'Dine In' | 'Takeout' =
+        result.dining_option === 'Takeout' ? 'Takeout' : 'Dine In';
+      this.order = { ...this.order, dining_option: updatedOption };
+      this.ordersList = this.ordersList.map((entry) =>
+        entry.order_id === this.order?.order_id ? { ...entry, dining_option: updatedOption } : entry,
+      );
+      this.message = `Dining option updated to ${updatedOption === 'Takeout' ? 'Takeout' : 'Dine-In'}.`;
+      void this.loadOrdersList();
+    } catch (error) {
+      this.error = error instanceof TypeError
+        ? 'Cannot reach the order service. Make sure the backend is running and try again.'
+        : error instanceof Error ? error.message : 'Unable to update dining option.';
+    } finally {
+      this.diningUpdating = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
   async advanceOrderStatus(): Promise<void> {
     if (!this.order) return;
     this.error = '';
@@ -768,6 +835,15 @@ export class CashierComponent implements OnInit, OnDestroy {
   logout(): void {
     localStorage.removeItem('mh_cashier_token');
     localStorage.removeItem('mh_cashier_name');
+    localStorage.removeItem('mh_staff_role');
     void this.router.navigate(['/login']);
+  }
+
+  backToVerifyOrder(): void {
+    if (this.activeNav !== 'lookup') {
+      this.navigateToSection('lookup');
+      return;
+    }
+    void this.router.navigate(['/customer']);
   }
 }
